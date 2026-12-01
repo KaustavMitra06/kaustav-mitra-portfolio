@@ -271,3 +271,48 @@ test.describe('the experience chart', () => {
     expect(deep!.right).toBeGreaterThan(auto!.left)
   })
 })
+
+test.describe('opening a role', () => {
+  test('a role opens on hover and stays open, and the keyboard works', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#experience').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1000)
+    const rows = page.locator('.row')
+    await expect(rows.first()).toHaveAttribute('aria-expanded', 'false')
+    await rows.first().hover()
+    await page.waitForTimeout(700)
+    await expect(rows.first()).toHaveAttribute('aria-expanded', 'true')
+    await expect(rows.first().locator('.detail-inner')).toBeVisible()
+    // sticky: moving within the same row does not collapse it
+    await rows.first().locator('.row-head').hover()
+    await page.waitForTimeout(300)
+    await expect(rows.first()).toHaveAttribute('aria-expanded', 'true')
+    // the other row takes over, and only one is ever open
+    await rows.nth(1).hover()
+    await page.waitForTimeout(700)
+    await expect(rows.first()).toHaveAttribute('aria-expanded', 'false')
+    expect(await page.locator('.row[aria-expanded="true"]').count()).toBe(1)
+    // keyboard
+    await rows.first().focus()
+    await page.waitForTimeout(500)
+    await expect(rows.first()).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  test('an expanded row keeps 44px touch targets', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#experience').scrollIntoViewIfNeeded()
+    await page.locator('.row').first().hover()
+    await page.waitForTimeout(800)
+    const heights = await page.evaluate(() =>
+      [...document.querySelectorAll('.row')].map((r) => r.getBoundingClientRect().height))
+    for (const h of heights) expect(h).toBeGreaterThanOrEqual(44)
+  })
+
+  test('the result rides on the AutoBoat row', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#experience').scrollIntoViewIfNeeded()
+    await page.locator('.row').first().hover()
+    await page.waitForTimeout(800)
+    await expect(page.locator('.row').first().locator('.row-result')).toContainText('RoboBoat 2026')
+  })
+})

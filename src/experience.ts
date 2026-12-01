@@ -71,4 +71,28 @@ export function mountExperience(root: ParentNode): void {
   if (!chart) return
   const rows = [...chart.querySelectorAll<HTMLElement>('.row')]
   onFirstVisible(chart, () => revealStagger(rows, 110), 0.2)
+
+  /**
+   * Selection is sticky, the same rule the hero collage uses: it stays until
+   * another row is touched. Without that, a row flickers shut every time the
+   * pointer crosses a gap on its way somewhere else.
+   */
+  let active = -1
+  function select(i: number) {
+    if (i === active) return
+    active = i
+    rows.forEach((el, j) => {
+      el.classList.toggle('is-on', j === i)
+      el.setAttribute('aria-expanded', String(j === i))
+    })
+  }
+
+  rows.forEach((el, i) => {
+    el.addEventListener('pointerenter', () => select(i))
+    el.addEventListener('focus', () => select(i))
+    el.addEventListener('click', () => select(active === i ? -1 : i))
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(active === i ? -1 : i) }
+    })
+  })
 }
