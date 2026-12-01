@@ -316,3 +316,36 @@ test.describe('opening a role', () => {
     await expect(page.locator('.row').first().locator('.row-result')).toContainText('RoboBoat 2026')
   })
 })
+
+test.describe('education', () => {
+  test('education carries the degree, both minors and every course exactly once', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#education').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1200)
+    const m = await page.evaluate(() => ({
+      degree: document.querySelector('#education .edu-degree')?.textContent?.trim(),
+      minors: [...document.querySelectorAll('#education .minors li')].map((l) => l.textContent?.trim()),
+      terms: [...document.querySelectorAll('#education .term h4')].map((h) => h.textContent?.trim()),
+      codes: [...document.querySelectorAll('#education .term code')].map((c) => c.textContent?.trim()),
+      courses: document.querySelectorAll('#education .term li').length,
+      leadership: document.querySelectorAll('#education .panel li').length,
+    }))
+    expect(m.degree).toBe('B.A. Computer Science')
+    expect(m.minors.join(' ')).toContain('Artificial Intelligence')
+    expect(m.minors.join(' ')).toContain('Applied Economics')
+    expect(m.terms).toEqual(['Fall 2024', 'Spring 2025', 'Fall 2025', 'Spring 2026', 'Fall 2026'])
+    expect(m.courses).toBe(28)
+    expect(new Set(m.codes).size).toBe(m.codes.length)
+    expect(m.codes).toContain('CS 4820')
+    expect(m.codes).toContain('CS 2110')
+    expect(m.leadership).toBeGreaterThanOrEqual(6)
+  })
+
+  test('the nav reaches education and the sections renumber', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('header nav a[href="#education"]')).toHaveCount(1)
+    const idx = await page.evaluate(() =>
+      [...document.querySelectorAll('.band-index b')].map((b) => b.textContent))
+    expect(idx).toEqual(['01', '02', '03', '04', '05'])
+  })
+})

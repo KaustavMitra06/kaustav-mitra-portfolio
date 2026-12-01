@@ -1,4 +1,5 @@
-import { AWARDS, ME, SKILLS } from './data'
+import { ME, SKILLS } from './data'
+import { educationMarkup, mountEducation } from './education'
 import { experienceMarkup, mountExperience } from './experience'
 import { explorerMarkup, mountExplorer } from './explorer'
 import { onFirstVisible, revealStagger } from './motion'
@@ -34,17 +35,20 @@ export function sectionsMarkup(): string {
       explorerMarkup()),
 
     section('experience', '02', 'Experience',
-      'Two engineering roles, running side by side, alongside the degree. Drawn on one scale so the overlap is visible.',
-      `${experienceMarkup()}
-       <ul class="awards">${AWARDS.map((a) => `<li>${a}</li>`).join('')}</ul>`),
+      'Two engineering roles, running side by side since October 2024. Drawn on one scale so the overlap is visible rather than claimed.',
+      experienceMarkup()),
 
-    section('skills', '03', 'What He Works With',
+    section('education', '03', 'Education',
+      'The degree, the two minors, and every course taken — not a highlight reel.',
+      educationMarkup()),
+
+    section('skills', '04', 'What He Works With',
       'Sorted the way he would reach for them, not alphabetically.',
       `<div class="skills" id="skills-grid">${skills}</div>`),
 
     `<section class="band band-contact" id="contact">
       <header class="band-head reveal">
-        <p class="band-index"><b>04</b><i></i></p>
+        <p class="band-index"><b>05</b><i></i></p>
         <h2 class="band-title">Let’s Talk</h2>
         <p class="band-lede">Open to 2027 internships and new-grad roles in machine learning, perception and applied research.</p>
       </header>
@@ -76,6 +80,8 @@ export function mountSections(root: ParentNode): void {
   mountExplorer(root)
 
   mountExperience(root)
+
+  mountEducation(root)
 
   const skills = root.querySelector<HTMLElement>('#skills-grid')
   if (skills) {
