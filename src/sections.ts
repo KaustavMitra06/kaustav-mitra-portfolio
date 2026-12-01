@@ -1,5 +1,5 @@
-import { AWARDS, ME, PROJECTS, ROSTER, SKILLS } from './data'
-import { assemble } from './crew'
+import { AWARDS, ME, ROSTER, SKILLS } from './data'
+import { mountShowcase, showcaseMarkup } from './showcase'
 import { isStill, onFirstVisible, revealStagger } from './motion'
 
 /**
@@ -21,21 +21,6 @@ function section(id: string, index: string, title: string, lede: string, body: s
 }
 
 export function sectionsMarkup(): string {
-  const projects = PROJECTS.map((p) => `
-    <article class="project">
-      <div class="project-body">
-        <p class="project-index">${p.index}</p>
-        <h3 class="project-title">${p.title}</h3>
-        <p class="project-blurb">${p.blurb}</p>
-        <ul class="tags">${p.tags.map((t) => `<li>${t}</li>`).join('')}</ul>
-        <a class="cta" href="${p.href}" target="_blank" rel="noopener">Open ${p.title}</a>
-      </div>
-      <div class="project-metric" aria-hidden="true">
-        <span class="project-metric-value">${p.metric}</span>
-        <span class="project-metric-label">${p.metricLabel}</span>
-      </div>
-    </article>`).join('')
-
   const roster = ROSTER.map((r) => `
     <li class="role">
       <span class="role-no">${r.no} ${r.position}</span>
@@ -52,8 +37,8 @@ export function sectionsMarkup(): string {
 
   return [
     section('work', '01', 'Selected Work',
-      'Four things that shipped, with what they actually do rather than what they were built with.',
-      `<div class="projects" id="projects">${projects}</div>`),
+      'Four things that shipped, with what they actually do rather than what they were built with. Flip the deck.',
+      showcaseMarkup()),
 
     section('experience', '02', 'The Team Sheet',
       'He keeps goal and captains a side, so the record is a formation. Every line of it is exactly true.',
@@ -95,13 +80,7 @@ export function mountSections(root: ParentNode): void {
     onFirstVisible(el, () => el.classList.add('is-in'), 0.15)
   })
 
-  const projects = root.querySelector<HTMLElement>('#projects')
-  if (projects) {
-    const cards = [...projects.querySelectorAll<HTMLElement>('.project')]
-    onFirstVisible(projects, () => {
-      assemble(projects, cards, PROJECTS.map((p) => ({ name: p.agent, color: p.color })))
-    }, 0.25)
-  }
+  mountShowcase(root)
 
   const roster = root.querySelector<HTMLElement>('#roster')
   if (roster) {

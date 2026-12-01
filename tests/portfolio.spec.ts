@@ -118,12 +118,12 @@ test.describe('content', () => {
       await page.waitForTimeout(2200)
     }
     const state = await page.evaluate(() => ({
-      projects: document.querySelectorAll('.project.is-in').length,
+      showcase: document.querySelectorAll('.showcase-deck.is-in, .showcase-read.is-in').length,
       roles: document.querySelectorAll('.role.is-in').length,
       skills: document.querySelectorAll('.skill-group.is-in').length,
       sideways: document.documentElement.scrollWidth > window.innerWidth + 1,
     }))
-    expect(state).toEqual({ projects: 4, roles: 6, skills: 4, sideways: false })
+    expect(state).toEqual({ showcase: 2, roles: 6, skills: 4, sideways: false })
   })
 })
 
@@ -168,5 +168,50 @@ test.describe('mobile', () => {
       Math.round(Math.min(...[...document.querySelectorAll('.tile')]
         .map((t) => { const r = t.getBoundingClientRect(); return Math.min(r.width, r.height) }))))
     expect(smallest).toBeGreaterThanOrEqual(44)
+  })
+})
+
+test.describe('the project showcase', () => {
+  test('flipping the deck changes the live plate, the writing and the link', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#showcase').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(2400)
+    const first = await page.evaluate(() => ({
+      title: document.querySelector('#sc-title')?.textContent,
+      href: document.querySelector<HTMLAnchorElement>('#sc-open')?.getAttribute('href'),
+      live: document.querySelector('.plate.is-live')?.getAttribute('data-i'),
+      plates: document.querySelectorAll('.plate').length,
+    }))
+    await page.click('#sc-next')
+    await page.waitForTimeout(900)
+    const second = await page.evaluate(() => ({
+      title: document.querySelector('#sc-title')?.textContent,
+      href: document.querySelector<HTMLAnchorElement>('#sc-open')?.getAttribute('href'),
+      live: document.querySelector('.plate.is-live')?.getAttribute('data-i'),
+      liveCount: document.querySelectorAll('.plate.is-live').length,
+      pressedDots: document.querySelectorAll('.dot[aria-pressed="true"]').length,
+      wordsRevealed: document.querySelectorAll('.showcase-quote .word.is-in').length,
+      totalWords: document.querySelectorAll('.showcase-quote .word').length,
+    }))
+    expect(first.plates).toBe(4)
+    expect(second.title).not.toBe(first.title)
+    expect(second.href).not.toBe(first.href)
+    expect(second.live).not.toBe(first.live)
+    expect(second.liveCount).toBe(1)          // exactly one plate on top
+    expect(second.pressedDots).toBe(1)        // and one dot lit
+    expect(second.wordsRevealed).toBe(second.totalWords)   // the whole blurb lands
+  })
+
+  test('the deck wraps around and is keyboard operable', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#showcase').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(2400)
+    const start = await page.evaluate(() => document.querySelector('#sc-title')?.textContent)
+    for (let i = 0; i < 4; i++) { await page.click('#sc-next'); await page.waitForTimeout(260) }
+    expect(await page.evaluate(() => document.querySelector('#sc-title')?.textContent)).toBe(start)
+    await page.focus('#sc-prev')
+    await page.keyboard.press('ArrowLeft')
+    await page.waitForTimeout(400)
+    expect(await page.evaluate(() => document.querySelector('#sc-title')?.textContent)).not.toBe(start)
   })
 })

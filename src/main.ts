@@ -12,6 +12,17 @@ if (main) {
   mountSections(main)
 }
 
+/* The top bar wraps on narrow screens, so the hero cannot assume its height. */
+const topbar = document.querySelector<HTMLElement>('.topbar')
+if (topbar) {
+  const syncTopbarHeight = () => {
+    document.documentElement.style.setProperty('--topbar-h', `${Math.ceil(topbar.getBoundingClientRect().height)}px`)
+  }
+  syncTopbarHeight()
+  new ResizeObserver(syncTopbarHeight).observe(topbar)
+  document.fonts.ready.then(syncTopbarHeight)
+}
+
 /* Nav: mark the band you are currently in. */
 const links = [...document.querySelectorAll<HTMLAnchorElement>('.topbar nav a')]
 for (const link of links) {

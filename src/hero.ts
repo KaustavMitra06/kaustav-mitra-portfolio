@@ -48,6 +48,9 @@ export function mountHero(root: HTMLElement): void {
       <span class="hero-phase" id="hero-phase">Dark</span>
       <button class="chip" id="hero-skip">Skip Intro</button>
       <button class="chip" id="hero-replay">Replay</button>
+      <a class="hero-scroll" href="#work">Scroll
+        <svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>
+      </a>
     </div>`
 
   const collage = root.querySelector<HTMLElement>('#collage')!

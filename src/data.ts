@@ -71,6 +71,8 @@ export const CHATTER = [
 export interface Project {
   agent: string
   color: string
+  /** Drawn on the deck plate. Swap for a real screenshot when there is one. */
+  icon: IconName
   index: string
   title: string
   blurb: string
@@ -82,7 +84,7 @@ export interface Project {
 
 export const PROJECTS: Project[] = [
   {
-    agent: 'PyTorch', color: '#9AE6B4', index: '01 / Research',
+    agent: 'PyTorch', color: '#9AE6B4', icon: 'signal', index: '01 / Research',
     title: 'ASL Interpreter + Avatar',
     blurb: 'A CLIP-fused transformer reads 100 signs from video, and an avatar signs the reply back. Speech in, signing out, both directions.',
     tags: ['PyTorch', 'CLIP', 'MediaPipe', 'Transformers'],
@@ -90,7 +92,7 @@ export const PROJECTS: Project[] = [
     href: 'https://github.com/KaustavMitra06',
   },
   {
-    agent: 'Workers', color: '#6AA8FF', index: '02 / Product',
+    agent: 'Workers', color: '#6AA8FF', icon: 'cards', index: '02 / Product',
     title: 'Buzzer',
     blurb: 'A study app that grades what you meant rather than what you typed. Offline-first on IndexedDB, tested with Vitest, shipped on Cloudflare Workers.',
     tags: ['React', 'IndexedDB', 'Vitest', 'Workers'],
@@ -98,7 +100,7 @@ export const PROJECTS: Project[] = [
     href: 'https://buzzer.dhamakoders.workers.dev/',
   },
   {
-    agent: 'Retrieval', color: '#FFB300', index: '03 / Retrieval',
+    agent: 'Retrieval', color: '#FFB300', icon: 'bloom', index: '03 / Retrieval',
     title: 'FloraSense',
     blurb: 'SVD and TF-IDF over a flower corpus with an LLM layer for language, and a 3D viewer that assembles the arrangement it found.',
     tags: ['Flask', 'SVD', 'TF-IDF', 'RAG'],
@@ -106,7 +108,7 @@ export const PROJECTS: Project[] = [
     href: 'https://florasense.4300showcase.infosci.cornell.edu/',
   },
   {
-    agent: 'Taste', color: '#FF6F91', index: '04 / Data',
+    agent: 'Taste', color: '#FF6F91', icon: 'chart', index: '04 / Data',
     title: 'Spotify Visualizer',
     blurb: 'Your own listening charted across time, with a recommendation chat that argues for what you should hear next.',
     tags: ['Next.js', 'TypeScript', 'OAuth', 'Recharts'],
