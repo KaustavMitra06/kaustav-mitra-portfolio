@@ -10,6 +10,8 @@ export type Category = 'ai' | 'vision' | 'robotics' | 'fullstack' | 'data' | 'so
 
 export interface ProjectLinks {
   demo?: string
+  /** A walkthrough or recording. Labelled as a video, never as a live demo. */
+  video?: string
   github?: string
   caseStudy?: string
 }
@@ -103,7 +105,10 @@ export const PROJECT_ENTRIES: ProjectEntry[] = [
     tech: ['OCaml'],
     metric: 'CS 3110',
     metricLabel: 'Cornell',
-    links: { github: 'https://github.com/KaustavMitra06/3110-Group-Project' },
+    links: {
+      video: 'https://www.youtube.com/watch?v=m3mfLfB8kA8',
+      github: 'https://github.com/KaustavMitra06/3110-Group-Project',
+    },
   },
 ]
 

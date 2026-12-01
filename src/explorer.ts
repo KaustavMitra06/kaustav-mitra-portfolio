@@ -16,6 +16,7 @@ import { isStill, onFirstVisible } from './motion'
 
 const LINK_LABEL: Record<string, string> = {
   demo: 'Live Demo',
+  video: 'Demo Video',
   github: 'Source',
   caseStudy: 'Case Study',
 }
