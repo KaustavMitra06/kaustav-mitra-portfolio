@@ -40,7 +40,10 @@ export const PROJECT_ENTRIES: ProjectEntry[] = [
     tech: ['PyTorch', 'CLIP', 'MediaPipe', 'Python'],
     metric: '0.80',
     metricLabel: 'top-1 · MSASL100',
-    links: { github: 'https://github.com/KaustavMitra06' },
+    links: {
+      demo: 'https://signal-cb7.pages.dev/',
+      github: 'https://github.com/KaustavMitra06',
+    },
   },
   {
     title: 'Buzzer',
