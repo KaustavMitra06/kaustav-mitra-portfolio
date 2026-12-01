@@ -17,14 +17,18 @@ import { onFirstVisible, revealStagger } from './motion'
 
 function axisMarkup(): string {
   return `<div class="chart-axis" aria-hidden="true">${
-    YEARS.map((y) => `<span class="axis-year" style="left:${pct(`${y}-01`).toFixed(3)}%">${y}</span>`).join('')
+    YEARS.map((y) => { const a = `${pct(`${y}-01`).toFixed(3)}%`
+      return `<span class="axis-year" style="left:${a};--at:${a}">${y}</span>` }).join('')
   }</div>`
 }
 
 function gridMarkup(): string {
-  const lines = YEARS.map((y) =>
-    `<span class="grid-line" style="left:${pct(`${y}-01`).toFixed(3)}%"></span>`).join('')
-  return `<div class="chart-grid" aria-hidden="true">${lines}<span class="grid-today" style="left:${pct(now()).toFixed(3)}%"></span></div>`
+  const lines = YEARS.map((y) => {
+    const a = `${pct(`${y}-01`).toFixed(3)}%`
+    return `<span class="grid-line" style="left:${a};--at:${a}"></span>`
+  }).join('')
+  const today = `${pct(now()).toFixed(3)}%`
+  return `<div class="chart-grid" aria-hidden="true">${lines}<span class="grid-today" style="left:${today};--at:${today}"></span></div>`
 }
 
 export function experienceMarkup(): string {

@@ -349,3 +349,60 @@ test.describe('education', () => {
     expect(idx).toEqual(['01', '02', '03', '04', '05'])
   })
 })
+
+test.describe('the chart on a phone', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 900, 'mobile layout')
+
+  test('rotates to vertical and keeps the spans proportional', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#experience').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1200)
+    const bars = await page.evaluate(() =>
+      [...document.querySelectorAll('.row')].map((r) => {
+        const b = (r.querySelector('.bar') as HTMLElement).getBoundingClientRect()
+        return { top: Math.round(b.top), height: Math.round(b.height), width: Math.round(b.width) }
+      }))
+    const [auto, deep] = bars
+    expect(deep!.height).toBeGreaterThan(deep!.width)
+    expect(deep!.top).toBeLessThan(auto!.top)
+    expect(deep!.height).toBeGreaterThan(auto!.height)
+  })
+
+  test('the year rail lines up with the tracks it measures', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#experience').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1200)
+    const m = await page.evaluate(() => {
+      const top = (s: string) => Math.round(document.querySelector(s)!.getBoundingClientRect().top)
+      return { axis: top('.chart-axis'), track: top('.track'), firstLine: top('.grid-line') }
+    })
+    // the rail is a sibling of the plot, so a head that grew would shift the scale
+    expect(m.axis).toBe(m.track)
+    expect(m.firstLine).toBe(m.track)
+  })
+
+  test('gridlines and the today marker cross the whole plot', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#experience').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1200)
+    const m = await page.evaluate(() => {
+      const w = (el: Element) => Math.round(el.getBoundingClientRect().width)
+      return {
+        plot: w(document.querySelector('.chart-plot')!),
+        lines: [...document.querySelectorAll('.grid-line')].map(w),
+        today: w(document.querySelector('.grid-today')!),
+      }
+    })
+    // inline left/width drive the horizontal chart and would otherwise win here
+    for (const l of m.lines) expect(l).toBe(m.plot)
+    expect(m.today).toBe(m.plot)
+  })
+
+  test('nothing scrolls sideways', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#education').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1000)
+    expect(await page.evaluate(() =>
+      document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
+  })
+})
