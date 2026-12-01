@@ -117,24 +117,6 @@ export const PROJECTS: Project[] = [
   },
 ]
 
-export interface Role {
-  no: string
-  position: string
-  org: string
-  detail: string
-  when: string
-}
-
-/** The résumé as a five-a-side team sheet — he keeps goal and captains a side. */
-export const ROSTER: Role[] = [
-  { no: '1', position: 'GK', org: 'Kaustav Mitra', detail: 'Goalkeeper · Club Captain', when: 'Nine seasons' },
-  { no: '4', position: 'CB', org: 'Cornell AutoBoat', detail: 'AI Software Engineer · perception', when: 'Oct 2024 →' },
-  { no: '5', position: 'CB', org: 'UW DAIS · DeepTracer', detail: 'Senior Developer', when: 'Jan 2022 →' },
-  { no: '8', position: 'CM', org: 'ASL Interpreter', detail: '0.80 top-1 on MSASL100', when: '2025 →' },
-  { no: '10', position: 'AM', org: 'American Red Cross', detail: 'NW Youth Council Vice Chair', when: '2022 →' },
-  { no: '9', position: 'ST', org: 'Cornell University', detail: 'Computer Science', when: 'Class of 2028' },
-]
-
 export const SKILLS: { group: string; items: string[] }[] = [
   { group: 'Languages', items: ['Python', 'TypeScript', 'Java', 'C', 'C#', 'OCaml'] },
   { group: 'Machine Learning', items: ['PyTorch', 'TensorFlow', 'CLIP', 'MediaPipe', 'RAG / LLMs'] },

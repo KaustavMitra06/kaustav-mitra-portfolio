@@ -119,11 +119,11 @@ test.describe('content', () => {
     }
     const state = await page.evaluate(() => ({
       showcase: document.querySelectorAll('.stageview.is-in, .readout.is-in, .picklist.is-in').length,
-      roles: document.querySelectorAll('.role.is-in').length,
+      roles: document.querySelectorAll('.tl-row.is-in').length,
       skills: document.querySelectorAll('.skill-group.is-in').length,
       sideways: document.documentElement.scrollWidth > window.innerWidth + 1,
     }))
-    expect(state).toEqual({ showcase: 3, roles: 6, skills: 4, sideways: false })
+    expect(state).toEqual({ showcase: 3, roles: 3, skills: 4, sideways: false })
   })
 })
 
@@ -225,5 +225,44 @@ test.describe('the project explorer', () => {
     await page.keyboard.press('ArrowRight')
     await page.waitForTimeout(400)
     expect(await page.evaluate(() => document.querySelector('#ex-now')?.textContent)).toBe('02')
+  })
+})
+
+test.describe('experience', () => {
+  test('concurrent roles overlap on the axis, and the open ones have no end', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#timeline').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1600)
+    const bars = await page.evaluate(() =>
+      [...document.querySelectorAll('.tl-row')].map((row) => {
+        const bar = row.querySelector('.tl-bar') as HTMLElement
+        const track = row.querySelector('.tl-track') as HTMLElement
+        const b = bar.getBoundingClientRect()
+        const t = track.getBoundingClientRect()
+        return {
+          org: row.querySelector('.tl-org')?.textContent,
+          open: bar.classList.contains('is-open'),
+          left: Math.round(b.left - t.left),
+          right: Math.round(b.right - t.left),
+        }
+      }))
+    expect(bars).toHaveLength(3)
+    const [autoboat, deeptracer] = bars
+    // both engineering roles are still running
+    expect(autoboat!.open).toBe(true)
+    expect(deeptracer!.open).toBe(true)
+    // DeepTracer started earlier and they genuinely overlap on screen
+    expect(deeptracer!.left).toBeLessThan(autoboat!.left)
+    expect(deeptracer!.right).toBeGreaterThan(autoboat!.left)
+  })
+
+  test('durations are computed, not written down', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#timeline').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1200)
+    const durations = await page.evaluate(() =>
+      [...document.querySelectorAll('.tl-when b')].map((b) => b.textContent))
+    expect(durations).toHaveLength(3)
+    for (const d of durations) expect(d).toMatch(/\d+\s(yr|mo)/)
   })
 })

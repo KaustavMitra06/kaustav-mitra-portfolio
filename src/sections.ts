@@ -1,6 +1,7 @@
-import { AWARDS, ME, ROSTER, SKILLS } from './data'
+import { AWARDS, ME, SKILLS } from './data'
+import { experienceMarkup, mountExperience } from './experience'
 import { explorerMarkup, mountExplorer } from './explorer'
-import { isStill, onFirstVisible, revealStagger } from './motion'
+import { onFirstVisible, revealStagger } from './motion'
 
 /**
  * Everything below the hero. The crew keeps working: they assemble the project
@@ -21,14 +22,6 @@ function section(id: string, index: string, title: string, lede: string, body: s
 }
 
 export function sectionsMarkup(): string {
-  const roster = ROSTER.map((r) => `
-    <li class="role">
-      <span class="role-no">${r.no} ${r.position}</span>
-      <span class="role-org">${r.org}</span>
-      <span class="role-detail">${r.detail}</span>
-      <span class="role-when">${r.when}</span>
-    </li>`).join('')
-
   const skills = SKILLS.map((g) => `
     <div class="skill-group">
       <h3 class="skill-head">${g.group}</h3>
@@ -40,9 +33,9 @@ export function sectionsMarkup(): string {
       'Six projects, described by what they actually do rather than what they were built with. Pick one.',
       explorerMarkup()),
 
-    section('experience', '02', 'The Team Sheet',
-      'He keeps goal and captains a side, so the record is a formation. Every line of it is exactly true.',
-      `<ol class="roster" id="roster">${roster}</ol>
+    section('experience', '02', 'Experience',
+      'Two engineering roles, running side by side, alongside the degree. Drawn on one scale so the overlap is visible.',
+      `${experienceMarkup()}
        <ul class="awards">${AWARDS.map((a) => `<li>${a}</li>`).join('')}</ul>`),
 
     section('skills', '03', 'What He Works With',
@@ -82,14 +75,7 @@ export function mountSections(root: ParentNode): void {
 
   mountExplorer(root)
 
-  const roster = root.querySelector<HTMLElement>('#roster')
-  if (roster) {
-    const rows = [...roster.querySelectorAll<HTMLElement>('.role')]
-    onFirstVisible(roster, () => {
-      if (isStill()) { rows.forEach((r) => r.classList.add('is-in')); return }
-      revealStagger(rows, 70)
-    }, 0.2)
-  }
+  mountExperience(root)
 
   const skills = root.querySelector<HTMLElement>('#skills-grid')
   if (skills) {
