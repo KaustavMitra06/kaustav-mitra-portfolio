@@ -1,4 +1,4 @@
-import { CATEGORY_VISUAL, PROJECT_ENTRIES, techMark, type ProjectEntry } from './projects'
+import { CATEGORY_VISUAL, PROJECT_ENTRIES, PROJECT_VISUAL, techMark, type ProjectEntry } from './projects'
 import { assemble } from './crew'
 import { isStill, onFirstVisible } from './motion'
 
@@ -94,7 +94,7 @@ export function mountExplorer(root: ParentNode): void {
     art.classList.remove('is-in')
     art.innerHTML = p.image
       ? `<img src="${p.image}" alt="" width="320" height="220" loading="lazy">`
-      : CATEGORY_VISUAL[p.category]
+      : (p.visual && PROJECT_VISUAL[p.visual]) || CATEGORY_VISUAL[p.category]
     requestAnimationFrame(() => art.classList.add('is-in'))
 
     badge.textContent = p.category.toUpperCase()

@@ -23,13 +23,16 @@ export interface ProjectEntry {
   metric: string
   metricLabel: string
   links: ProjectLinks
-  /** Drop a real screenshot in here and it replaces the generated visual. */
+  /** Key into PROJECT_VISUAL. Falls back to the category drawing if omitted. */
+  visual?: string
+  /** Drop a real screenshot in here and it replaces any drawing. */
   image?: string
 }
 
 export const PROJECT_ENTRIES: ProjectEntry[] = [
   {
     title: 'ASL Interpreter + Avatar',
+    visual: 'asl',
     category: 'vision',
     categoryLabel: 'Computer Vision · Research',
     description:
@@ -41,6 +44,7 @@ export const PROJECT_ENTRIES: ProjectEntry[] = [
   },
   {
     title: 'Buzzer',
+    visual: 'buzzer',
     category: 'fullstack',
     categoryLabel: 'Full-Stack · Product',
     description:
@@ -52,6 +56,7 @@ export const PROJECT_ENTRIES: ProjectEntry[] = [
   },
   {
     title: 'FloraSense',
+    visual: 'florasense',
     category: 'data',
     categoryLabel: 'Retrieval · Data',
     description:
@@ -63,6 +68,7 @@ export const PROJECT_ENTRIES: ProjectEntry[] = [
   },
   {
     title: 'Spotify Visualizer',
+    visual: 'spotify',
     category: 'ai',
     categoryLabel: 'Data · Recommendation',
     description:
@@ -74,6 +80,7 @@ export const PROJECT_ENTRIES: ProjectEntry[] = [
   },
   {
     title: 'Cornell AutoBoat',
+    visual: 'autoboat',
     category: 'robotics',
     categoryLabel: 'Robotics · Perception',
     description:
@@ -85,6 +92,7 @@ export const PROJECT_ENTRIES: ProjectEntry[] = [
   },
   {
     title: 'Maze Engine',
+    visual: 'maze',
     category: 'software',
     categoryLabel: 'Systems · Coursework',
     description:
@@ -192,6 +200,123 @@ export const CATEGORY_VISUAL: Record<Category, string> = {
       <path d="M78 140h92" style="--n:1"/>
       <path d="M78 156h58" style="--n:2"/>
     </g>
+  </svg>`,
+}
+
+/* ── project visuals ──────────────────────────────────────
+ * One drawing per project, describing what it actually does. These are
+ * abstractions of the mechanism — never fabricated screenshots or invented
+ * results. A project with no entry here falls back to its category drawing, so
+ * adding one is still a single object in PROJECT_ENTRIES.
+ * ──────────────────────────────────────────────────────────── */
+
+export const PROJECT_VISUAL: Record<string, string> = {
+  /** video in → landmarks → gloss token → the avatar signs it back */
+  asl: `<svg viewBox="0 0 320 220" ${V} aria-hidden="true" class="vis vis-vision">
+    <rect x="16" y="54" width="94" height="94" stroke-width="1.2"/>
+    <text class="vis-tag" x="16" y="46" font-size="9">VIDEO IN</text>
+    <g stroke-width="1"><path d="M63 132V104M63 104l-16-13M63 104l-6-19M63 104l7-20M63 104l16-13"/></g>
+    <g class="vis-marks" stroke-width="1.3"><circle cx="63" cy="132" r="3.4" style="--n:0"/><circle cx="63" cy="104" r="3.4" style="--n:1"/><circle cx="47" cy="91" r="3.4" style="--n:2"/><circle cx="57" cy="85" r="3.4" style="--n:3"/><circle cx="70" cy="84" r="3.4" style="--n:4"/><circle cx="79" cy="91" r="3.4" style="--n:5"/></g>
+    <path class="vis-flow" d="M118 101h26" stroke-width="1.1" stroke-dasharray="4 5"/>
+    <rect x="148" y="88" width="62" height="26" stroke-width="1.2"/>
+    <text class="vis-tag vis-gloss" x="159" y="105" font-size="11">HELLO</text>
+    <text class="vis-tag" x="148" y="80" font-size="9">GLOSS</text>
+    <path class="vis-flow" d="M216 101h18" stroke-width="1.1" stroke-dasharray="4 5"/>
+    <g stroke-width="1.4" class="vis-avatar">
+      <circle cx="272" cy="70" r="11"/>
+      <path d="M272 81v36M272 94l-18 13M272 94l17-19M272 117l-12 26M272 117l12 26"/>
+    </g>
+    <text class="vis-tag" x="224" y="48" font-size="9">AVATAR REPLIES</text>
+  </svg>`,
+
+  /** a typed answer scored against what was meant, with the network switched off */
+  buzzer: `<svg viewBox="0 0 320 220" ${V} aria-hidden="true" class="vis vis-stack">
+    <rect x="26" y="40" width="168" height="52" stroke-width="1.2"/>
+    <text class="vis-tag" x="26" y="32" font-size="9">WHAT YOU TYPED</text>
+    <g class="vis-lines" stroke-width="1.2">
+      <path d="M40 60h116" style="--n:0"/><path d="M40 76h72" style="--n:1"/>
+    </g>
+    <path class="vis-flow" d="M110 92v22" stroke-width="1.1" stroke-dasharray="4 5"/>
+    <text class="vis-tag" x="26" y="112" font-size="9">SEMANTIC MATCH</text>
+    <rect x="26" y="120" width="168" height="14" stroke-width="1.2"/>
+    <rect class="vis-fill" x="27" y="121" width="166" height="12" stroke="none" fill="currentColor" opacity=".85"/>
+    <text class="vis-tag vis-gloss" x="26" y="154" font-size="11">0.86 · CORRECT</text>
+    <g stroke-width="1.2" class="vis-offline">
+      <path d="M258 96h-14a13 13 0 0 1-1.6-25.9A21 21 0 0 1 282 76a11 11 0 0 1 2 19.6"/>
+      <path d="M234 58l54 50"/>
+    </g>
+    <text class="vis-tag" x="232" y="126" font-size="9">NO NETWORK</text>
+  </svg>`,
+
+  /** a term–document matrix factorised, and the arrangement that comes back */
+  florasense: `<svg viewBox="0 0 320 220" ${V} aria-hidden="true" class="vis vis-data">
+    <text class="vis-tag" x="20" y="46" font-size="9">TERM × DOC</text>
+    <g stroke-width="1" class="vis-matrix">
+      <rect x="20" y="54" width="78" height="78"/>
+      <path d="M20 80h78M20 106h78M46 54v78M72 54v78"/>
+      <rect x="21" y="55" width="24" height="24" stroke="none" fill="currentColor" style="--n:0"/><rect x="73" y="81" width="24" height="24" stroke="none" fill="currentColor" style="--n:1"/><rect x="47" y="107" width="24" height="24" stroke="none" fill="currentColor" style="--n:2"/>
+    </g>
+    <text class="vis-tag" x="110" y="98" font-size="13">=</text>
+    <g stroke-width="1">
+      <rect x="130" y="54" width="24" height="78"/>
+      <rect x="162" y="54" width="24" height="24"/>
+      <rect x="194" y="54" width="78" height="24"/>
+    </g>
+    <text class="vis-tag" x="137" y="146" font-size="10">U</text>
+    <text class="vis-tag" x="169" y="146" font-size="10">Σ</text>
+    <text class="vis-tag" x="228" y="146" font-size="10">Vᵀ</text>
+    <g class="vis-marks" stroke-width="1.3">
+      <path d="M176 198v-26M158 198v-18M194 198v-20M146 198h60"/>
+      <circle cx="176" cy="168" r="7.5" style="--n:0"/>
+      <circle cx="158" cy="176" r="5.5" style="--n:1"/>
+      <circle cx="194" cy="174" r="5.5" style="--n:2"/>
+    </g>
+    <text class="vis-tag" x="214" y="194" font-size="9">BOUQUET</text>
+  </svg>`,
+
+  /** months of listening, and the argument for what comes next */
+  spotify: `<svg viewBox="0 0 320 220" ${V} aria-hidden="true" class="vis vis-data">
+    <text class="vis-tag" x="24" y="44" font-size="9">MINUTES LISTENED</text>
+    <path d="M24 148h152" stroke-width="1.1"/>
+    <g class="vis-bars" stroke="none" fill="currentColor"><rect x="30" y="122" width="13" height="26" opacity=".75" style="--n:0"/><rect x="52" y="104" width="13" height="44" opacity=".75" style="--n:1"/><rect x="74" y="114" width="13" height="34" opacity=".75" style="--n:2"/><rect x="96" y="90" width="13" height="58" opacity=".75" style="--n:3"/><rect x="118" y="76" width="13" height="72" opacity=".75" style="--n:4"/><rect x="140" y="98" width="13" height="50" opacity=".75" style="--n:5"/></g>
+    <text class="vis-tag" x="24" y="166" font-size="9">JAN</text>
+    <text class="vis-tag" x="150" y="166" font-size="9">JUN</text>
+    <path d="M198 54h98v54h-60l-15 16v-16h-23z" stroke-width="1.2"/>
+    <text class="vis-tag" x="210" y="76" font-size="9">TOP GENRE</text>
+    <text class="vis-tag vis-gloss" x="210" y="96" font-size="12">HARD BOP</text>
+    <text class="vis-tag" x="198" y="144" font-size="9">PLAY THIS NEXT</text>
+    <g class="vis-lines" stroke-width="1.2">
+      <path d="M198 158h92" style="--n:0"/><path d="M198 174h58" style="--n:1"/>
+    </g>
+  </svg>`,
+
+  /** buoys on open water, one detected, and a route threaded between them */
+  autoboat: `<svg viewBox="0 0 320 220" ${V} aria-hidden="true" class="vis vis-robotics">
+    <g stroke-width=".9" class="vis-rails" opacity=".45"><path d="M18 56 h284"/><path d="M18 88 h284"/><path d="M18 120 h284"/><path d="M18 152 h284"/><path d="M18 184 h284"/></g>
+    <path class="vis-path" d="M38 182c46 0 38-44 82-44s42-46 92-46 42 22 72 22" stroke-width="1.4" stroke-dasharray="6 7"/>
+    <g class="vis-pings" stroke-width="1.3">
+      <circle cx="120" cy="106" r="6" style="--n:0"/>
+      <circle cx="212" cy="154" r="6" style="--n:1"/>
+      <circle cx="254" cy="76" r="6" style="--n:2"/>
+    </g>
+    <rect class="vis-box" x="100" y="86" width="40" height="40" stroke-width="1.2" stroke-dasharray="5 5"/>
+    <text class="vis-tag vis-gloss" x="100" y="80" font-size="9">BUOY 0.91</text>
+    <g stroke-width="1.5" class="vis-boat">
+      <path d="M24 188l12-10 12 10-6 9H30z"/><path d="M36 178v-18"/>
+    </g>
+    <text class="vis-tag" x="248" y="112" font-size="9">HEADING</text>
+  </svg>`,
+
+  /** a maze, and the route the solver took through it */
+  maze: `<svg viewBox="0 0 320 220" ${V} aria-hidden="true" class="vis vis-software">
+    <rect x="60" y="30" width="200" height="160" stroke-width="1.3"/>
+    <g stroke-width="1" opacity=".8">
+      <path d="M100 30v40M140 70v40M180 30v40M220 70v80M100 110v40M140 150v40"/>
+      <path d="M60 70h40M140 70h40M100 110h40M180 110h40M60 150h40M140 150h40M180 150h40"/>
+    </g>
+    <path class="vis-solve" d="M80 30v60h40v40h40V70h40v80h40v40" stroke-width="2.4" stroke-dasharray="420" stroke-dashoffset="420"/>
+    <text class="vis-tag" x="62" y="22" font-size="9">START</text>
+    <text class="vis-tag" x="218" y="208" font-size="9">SOLVED</text>
   </svg>`,
 }
 

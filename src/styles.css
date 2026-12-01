@@ -411,10 +411,26 @@ a { color: inherit; }
 .vis-packets rect { animation: vis-slide 2.6s var(--ease) infinite; animation-delay: calc(var(--n, 0) * .5s); }
 @keyframes vis-slide { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(30px); opacity: 0; } }
 .vis-lines path { animation: vis-type 3.6s steps(1) infinite; animation-delay: calc(var(--n, 0) * .32s); }
+.vis-gloss { fill: var(--accent); letter-spacing: .14em; }
+.vis-avatar { animation: vis-wave 3.4s var(--ease) infinite; transform-origin: 264px 92px; }
+@keyframes vis-wave { 0%, 60%, 100% { transform: rotate(0deg); } 72% { transform: rotate(-5deg); } 86% { transform: rotate(4deg); } }
+.vis-fill { animation: vis-grow 3.4s var(--ease) infinite; transform-origin: 31px 50%; }
+@keyframes vis-grow { 0%, 100% { transform: scaleX(.18); } 45%, 80% { transform: scaleX(1); } }
+.vis-offline { color: var(--faint); }
+.vis-matrix rect[style] { animation: vis-cell 3.2s var(--ease) infinite; animation-delay: calc(var(--n, 0) * .3s); }
+@keyframes vis-cell { 0%, 70%, 100% { opacity: .22; } 20% { opacity: .75; } }
+.vis-bars rect { animation: vis-rise 3.6s var(--ease) infinite; transform-origin: 50% 148px; animation-delay: calc(var(--n, 0) * .1s); }
+@keyframes vis-rise { 0%, 100% { transform: scaleY(.84); } 40% { transform: scaleY(1); } }
+.vis-boat { animation: vis-bob 3.2s var(--ease) infinite; }
+@keyframes vis-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.vis-solve { stroke: var(--accent); animation: vis-trace 5s var(--ease) infinite; }
+@keyframes vis-trace { 0% { stroke-dashoffset: 420; } 55%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 420; } }
 @keyframes vis-type { 0%, 20% { opacity: 0; } 30%, 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .vis-nodes circle, .vis-marks circle, .vis-pings circle, .vis-edges line,
-  .vis-sweep, .vis-flow, .vis-path, .vis-packets rect, .vis-lines path, .vis-box { animation: none !important; }
+  .vis-sweep, .vis-flow, .vis-path, .vis-packets rect, .vis-lines path, .vis-box,
+  .vis-avatar, .vis-fill, .vis-matrix rect, .vis-bars rect, .vis-boat, .vis-solve { animation: none !important; }
+  .vis-solve { stroke-dashoffset: 0 !important; }
 }
 
 .readout {
