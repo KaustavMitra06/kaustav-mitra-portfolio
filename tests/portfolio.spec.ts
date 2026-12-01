@@ -118,12 +118,12 @@ test.describe('content', () => {
       await page.waitForTimeout(2200)
     }
     const state = await page.evaluate(() => ({
-      showcase: document.querySelectorAll('.showcase-deck.is-in, .showcase-read.is-in').length,
+      showcase: document.querySelectorAll('.stageview.is-in, .readout.is-in, .picklist.is-in').length,
       roles: document.querySelectorAll('.role.is-in').length,
       skills: document.querySelectorAll('.skill-group.is-in').length,
       sideways: document.documentElement.scrollWidth > window.innerWidth + 1,
     }))
-    expect(state).toEqual({ showcase: 2, roles: 6, skills: 4, sideways: false })
+    expect(state).toEqual({ showcase: 3, roles: 6, skills: 4, sideways: false })
   })
 })
 
@@ -171,47 +171,59 @@ test.describe('mobile', () => {
   })
 })
 
-test.describe('the project showcase', () => {
-  test('flipping the deck changes the live plate, the writing and the link', async ({ page }) => {
+test.describe('the project explorer', () => {
+  test('every project is listed, with one selected and a live counter', async ({ page }) => {
     await page.goto('/')
-    await page.locator('#showcase').scrollIntoViewIfNeeded()
-    await page.waitForTimeout(2400)
-    const first = await page.evaluate(() => ({
-      title: document.querySelector('#sc-title')?.textContent,
-      href: document.querySelector<HTMLAnchorElement>('#sc-open')?.getAttribute('href'),
-      live: document.querySelector('.plate.is-live')?.getAttribute('data-i'),
-      plates: document.querySelectorAll('.plate').length,
+    await page.locator('#explorer').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(2600)
+    const state = await page.evaluate(() => ({
+      listed: document.querySelectorAll('.pick').length,
+      selected: document.querySelectorAll('.pick[aria-pressed="true"]').length,
+      counter: `${document.querySelector('#ex-now')?.textContent}/${document.querySelector('#ex-total')?.textContent}`,
+      techChips: document.querySelectorAll('.stack li svg').length,
     }))
-    await page.click('#sc-next')
-    await page.waitForTimeout(900)
-    const second = await page.evaluate(() => ({
-      title: document.querySelector('#sc-title')?.textContent,
-      href: document.querySelector<HTMLAnchorElement>('#sc-open')?.getAttribute('href'),
-      live: document.querySelector('.plate.is-live')?.getAttribute('data-i'),
-      liveCount: document.querySelectorAll('.plate.is-live').length,
-      pressedDots: document.querySelectorAll('.dot[aria-pressed="true"]').length,
-      wordsRevealed: document.querySelectorAll('.showcase-quote .word.is-in').length,
-      totalWords: document.querySelectorAll('.showcase-quote .word').length,
-    }))
-    expect(first.plates).toBe(4)
-    expect(second.title).not.toBe(first.title)
-    expect(second.href).not.toBe(first.href)
-    expect(second.live).not.toBe(first.live)
-    expect(second.liveCount).toBe(1)          // exactly one plate on top
-    expect(second.pressedDots).toBe(1)        // and one dot lit
-    expect(second.wordsRevealed).toBe(second.totalWords)   // the whole blurb lands
+    expect(state.listed).toBe(6)
+    expect(state.selected).toBe(1)
+    expect(state.counter).toBe('01/06')
+    expect(state.techChips).toBeGreaterThan(0)      // every tech carries a mark
   })
 
-  test('the deck wraps around and is keyboard operable', async ({ page }) => {
+  test('picking a project swaps the visual, the writing and the links', async ({ page }) => {
     await page.goto('/')
-    await page.locator('#showcase').scrollIntoViewIfNeeded()
-    await page.waitForTimeout(2400)
-    const start = await page.evaluate(() => document.querySelector('#sc-title')?.textContent)
-    for (let i = 0; i < 4; i++) { await page.click('#sc-next'); await page.waitForTimeout(260) }
-    expect(await page.evaluate(() => document.querySelector('#sc-title')?.textContent)).toBe(start)
-    await page.focus('#sc-prev')
-    await page.keyboard.press('ArrowLeft')
+    await page.locator('#explorer').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(2600)
+    const before = await page.evaluate(() => ({
+      title: document.querySelector('#ex-title')?.textContent,
+      vis: document.querySelector('#ex-art svg')?.getAttribute('class'),
+    }))
+    await page.click('.pick[data-i="4"]')          // Cornell AutoBoat — robotics, no public link
+    await page.waitForTimeout(900)
+    const after = await page.evaluate(() => ({
+      title: document.querySelector('#ex-title')?.textContent,
+      vis: document.querySelector('#ex-art svg')?.getAttribute('class'),
+      counter: document.querySelector('#ex-now')?.textContent,
+      links: document.querySelectorAll('.readout-links a').length,
+      explained: !!document.querySelector('.readout-nolink'),
+      words: document.querySelectorAll('.readout-desc .word').length,
+      revealed: document.querySelectorAll('.readout-desc .word.is-in').length,
+    }))
+    expect(after.title).not.toBe(before.title)
+    expect(after.vis).toContain('vis-robotics')    // the visual follows the category
+    expect(after.counter).toBe('05')
+    expect(after.links).toBe(0)                    // a project with no link shows none
+    expect(after.explained).toBe(true)             // and says why instead
+    expect(after.revealed).toBe(after.words)
+  })
+
+  test('arrows wrap around and the keyboard works', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#explorer').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(2600)
+    for (let i = 0; i < 6; i++) { await page.click('#ex-next'); await page.waitForTimeout(220) }
+    expect(await page.evaluate(() => document.querySelector('#ex-now')?.textContent)).toBe('01')
+    await page.focus('#ex-next')
+    await page.keyboard.press('ArrowRight')
     await page.waitForTimeout(400)
-    expect(await page.evaluate(() => document.querySelector('#sc-title')?.textContent)).not.toBe(start)
+    expect(await page.evaluate(() => document.querySelector('#ex-now')?.textContent)).toBe('02')
   })
 })

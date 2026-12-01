@@ -1,5 +1,5 @@
 import { AWARDS, ME, ROSTER, SKILLS } from './data'
-import { mountShowcase, showcaseMarkup } from './showcase'
+import { explorerMarkup, mountExplorer } from './explorer'
 import { isStill, onFirstVisible, revealStagger } from './motion'
 
 /**
@@ -37,8 +37,8 @@ export function sectionsMarkup(): string {
 
   return [
     section('work', '01', 'Selected Work',
-      'Four things that shipped, with what they actually do rather than what they were built with. Flip the deck.',
-      showcaseMarkup()),
+      'Six projects, described by what they actually do rather than what they were built with. Pick one.',
+      explorerMarkup()),
 
     section('experience', '02', 'The Team Sheet',
       'He keeps goal and captains a side, so the record is a formation. Every line of it is exactly true.',
@@ -80,7 +80,7 @@ export function mountSections(root: ParentNode): void {
     onFirstVisible(el, () => el.classList.add('is-in'), 0.15)
   })
 
-  mountShowcase(root)
+  mountExplorer(root)
 
   const roster = root.querySelector<HTMLElement>('#roster')
   if (roster) {
