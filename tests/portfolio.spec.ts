@@ -228,41 +228,46 @@ test.describe('the project explorer', () => {
   })
 })
 
-test.describe('experience', () => {
-  test('concurrent roles overlap on the axis, and the open ones have no end', async ({ page }) => {
+test.describe('the experience chart', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) < 900, 'desktop layout')
+
+  test('the chart says when, without the header', async ({ page }) => {
     await page.goto('/')
-    await page.locator('#timeline').scrollIntoViewIfNeeded()
-    await page.waitForTimeout(1600)
-    const bars = await page.evaluate(() =>
-      [...document.querySelectorAll('.tl-row')].map((row) => {
-        const bar = row.querySelector('.tl-bar') as HTMLElement
-        const track = row.querySelector('.tl-track') as HTMLElement
-        const b = bar.getBoundingClientRect()
-        const t = track.getBoundingClientRect()
-        return {
-          org: row.querySelector('.tl-org')?.textContent,
-          open: bar.classList.contains('is-open'),
-          left: Math.round(b.left - t.left),
-          right: Math.round(b.right - t.left),
-        }
-      }))
-    expect(bars).toHaveLength(3)
-    const [autoboat, deeptracer] = bars
-    // both engineering roles are still running
-    expect(autoboat!.open).toBe(true)
-    expect(deeptracer!.open).toBe(true)
-    // DeepTracer started earlier and they genuinely overlap on screen
-    expect(deeptracer!.left).toBeLessThan(autoboat!.left)
-    expect(deeptracer!.right).toBeGreaterThan(autoboat!.left)
+    await page.locator('#experience').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1200)
+    const m = await page.evaluate(() => {
+      const plot = document.querySelector('.chart-plot') as HTMLElement
+      const rows = [...document.querySelectorAll('.row')]
+      const gl = [...document.querySelectorAll('.grid-line')] as HTMLElement[]
+      const plotH = plot.getBoundingClientRect().height
+      return {
+        rows: rows.length,
+        barText: rows.map((r) => [...r.querySelectorAll('.bar b')].map((b) => b.textContent)),
+        gridFull: gl.length > 0 && gl.every((g) => g.getBoundingClientRect().height >= plotH - 2),
+        today: !!document.querySelector('.grid-today'),
+        open: [...document.querySelectorAll('.bar')].map((b) => b.classList.contains('is-open')),
+      }
+    })
+    expect(m.rows).toBe(2)
+    expect(m.gridFull).toBe(true)
+    expect(m.today).toBe(true)
+    expect(m.open).toEqual([true, true])
+    expect(m.barText[0]).toEqual(['Oct 2024', 'Present'])
+    expect(m.barText[1]).toEqual(['Jan 2022', 'Present'])
   })
 
-  test('durations are computed, not written down', async ({ page }) => {
+  test('the two roles genuinely overlap on the axis', async ({ page }) => {
     await page.goto('/')
-    await page.locator('#timeline').scrollIntoViewIfNeeded()
+    await page.locator('#experience').scrollIntoViewIfNeeded()
     await page.waitForTimeout(1200)
-    const durations = await page.evaluate(() =>
-      [...document.querySelectorAll('.tl-when b')].map((b) => b.textContent))
-    expect(durations).toHaveLength(3)
-    for (const d of durations) expect(d).toMatch(/\d+\s(yr|mo)/)
+    const bars = await page.evaluate(() =>
+      [...document.querySelectorAll('.row')].map((r) => {
+        const b = (r.querySelector('.bar') as HTMLElement).getBoundingClientRect()
+        const t = (r.querySelector('.track') as HTMLElement).getBoundingClientRect()
+        return { left: b.left - t.left, right: b.right - t.left }
+      }))
+    const [auto, deep] = bars
+    expect(deep!.left).toBeLessThan(auto!.left)
+    expect(deep!.right).toBeGreaterThan(auto!.left)
   })
 })
