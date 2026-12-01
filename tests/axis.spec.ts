@@ -43,3 +43,14 @@ test('label is a readable month', () => {
 test('toYear is fractional by month', () => {
   expect(toYear('2024-07')).toBeCloseTo(2024.5, 3)
 })
+
+test('the scale clamps, so a date past its end cannot overflow the plot', () => {
+  // AXIS_TO is 2029. Once the clock passes it, an open-ended role would
+  // otherwise emit width: 107% and push the bar out of its own track.
+  expect(pct('2030-06')).toBe(100)
+  expect(pct('2020-01')).toBe(0)
+  const s = span('2028-01', '2031-01')
+  expect(s.left + s.width).toBeLessThanOrEqual(100)
+  const open = span('2022-01', '2031-01')
+  expect(open.left + open.width).toBeLessThanOrEqual(100)
+})

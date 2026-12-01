@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { devices, expect, test } from '@playwright/test'
 
 /**
  * These cover the things that actually broke while this was being designed,
@@ -307,6 +307,7 @@ test.describe('opening a role', () => {
     await page.locator('#experience').scrollIntoViewIfNeeded()
     await page.locator('.row-head').first().hover()
     await page.waitForTimeout(800)
+    await expect(page.locator('.row-head').first()).toHaveAttribute('aria-expanded', 'true')
     // the head is what a finger actually lands on, and it is a real box in both
     // layouts — the row itself is `display: contents` once the chart rotates
     const heights = await page.evaluate(() =>
@@ -427,5 +428,75 @@ test('reduced-motion visitors get the whole section, no hovering required', asyn
   expect(m.rows).toBe(2)
   expect(m.terms).toBe(5)
   expect(m.detail).toBe(true)
+  await ctx.close()
+})
+
+test.describe('on a touch screen', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 900, 'mobile layout')
+
+  test('one tap opens a role, and a second tap closes it', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#experience').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1000)
+    const head = page.locator('.row-head').first()
+    await head.tap()
+    await page.waitForTimeout(600)
+    await expect(head).toHaveAttribute('aria-expanded', 'true')
+    await head.tap()
+    await page.waitForTimeout(600)
+    await expect(head).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('tapping the track opens the role too', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#experience').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1000)
+    await page.locator('.track').first().tap()
+    await page.waitForTimeout(600)
+    await expect(page.locator('.row-head').first()).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  test('the head never clips its own duration line', async ({ page }) => {
+    for (const width of [320, 360, 393]) {
+      await page.setViewportSize({ width, height: 760 })
+      await page.goto('/')
+      await page.locator('#experience').scrollIntoViewIfNeeded()
+      await page.waitForTimeout(700)
+      const clipped = await page.evaluate(() =>
+        [...document.querySelectorAll('.row-head')].map((h) => h.scrollHeight - h.clientHeight))
+      for (const over of clipped) expect(over, `clipped at ${width}px`).toBeLessThanOrEqual(0)
+    }
+  })
+})
+
+test('a collapsed role is hidden from assistive tech, not just from view', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#experience').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(900)
+  await page.locator('.row-head').first().hover()
+  await page.waitForTimeout(700)
+  const vis = await page.evaluate(() =>
+    [...document.querySelectorAll('.detail-inner')].map((d) => getComputedStyle(d).visibility))
+  // aria-expanded="false" has to mean something: the closed one is not readable
+  expect(vis[0]).toBe('visible')
+  expect(vis[1]).toBe('hidden')
+})
+
+test('calm mode on a phone does not print the two roles on top of each other', async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices['Pixel 5'], reducedMotion: 'reduce' })
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await page.locator('#education').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(800)
+  const boxes = await page.evaluate(() =>
+    [...document.querySelectorAll('.row-detail')].map((d) => {
+      const b = d.getBoundingClientRect()
+      return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height) }
+    }))
+  expect(boxes).toHaveLength(2)
+  for (const b of boxes) expect(b.h).toBeGreaterThan(0)
+  // they must stack, not share a cell
+  const [first, second] = boxes
+  expect(second!.top).toBeGreaterThanOrEqual(first!.bottom - 1)
   await ctx.close()
 })

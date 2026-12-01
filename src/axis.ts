@@ -38,9 +38,16 @@ export function toYear(ym: string): number {
   return y + (m - 1) / 12
 }
 
-/** Where a month falls on the scale, 0–100. */
+/**
+ * Where a month falls on the scale, 0–100.
+ *
+ * Clamped: `now()` is read at render, so once the clock passes AXIS_TO an
+ * open-ended role would emit width: 107% and push its bar out of the track
+ * and the page out of its own no-sideways-scroll guarantee.
+ */
 export function pct(ym: string): number {
-  return ((toYear(ym) - AXIS_FROM) / (AXIS_TO - AXIS_FROM)) * 100
+  const raw = ((toYear(ym) - AXIS_FROM) / (AXIS_TO - AXIS_FROM)) * 100
+  return Math.min(100, Math.max(0, raw))
 }
 
 export function label(ym: string): string {

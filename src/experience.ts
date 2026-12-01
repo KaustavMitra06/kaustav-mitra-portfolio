@@ -109,9 +109,27 @@ export function mountExperience(root: ParentNode): void {
     if (row) select(rows.indexOf(row))
   })
 
+  /**
+   * Touch taps fire pointerdown → pointerup → focus → click. The focus
+   * listener opens the row, and a click handler that then read `active === i`
+   * would immediately close it again — so the first tap on a phone did
+   * nothing. Capture the selection as the gesture *begins* instead, and
+   * delegate so a tap anywhere on the row (head or track) counts.
+   */
+  let wasOpen = false
+  list?.addEventListener('pointerdown', (e) => {
+    const row = (e.target as Element | null)?.closest<HTMLElement>('.row')
+    wasOpen = !!row && rows.indexOf(row) === active
+  })
+  list?.addEventListener('click', (e) => {
+    const row = (e.target as Element | null)?.closest<HTMLElement>('.row')
+    if (!row) return
+    select(wasOpen ? -1 : rows.indexOf(row))
+    wasOpen = false
+  })
+
   heads.forEach((el, i) => {
     el?.addEventListener('focus', () => select(i))
-    el?.addEventListener('click', () => select(active === i ? -1 : i))
     el?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(active === i ? -1 : i) }
     })
