@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the single Experience timeline with a two-role chart whose dates are self-describing, plus a separate Education section carrying the degree, minors and all 29 courses.
+**Goal:** Replace the single Experience timeline with a two-role chart whose dates are self-describing, plus a separate Education section carrying the degree, minors and all 28 courses.
 
 **Architecture:** One shared axis module owns the 2022–2029 scale and all date maths, so the bars, the gridlines, the today-marker and any future consumer agree by construction. `experience.ts` renders the chart; a new `education.ts` renders the degree and course grid. Both are plain template-string modules mounted by `sections.ts`, matching every other section in this codebase. The mobile chart rotates to vertical via CSS only — same DOM, same inline percentages, read against a different axis.
 
@@ -146,9 +146,9 @@ test('the RoboBoat placement rides on AutoBoat, not the awards strip', () => {
   expect(ROLES[0]!.result).toContain('RoboBoat 2026')
 })
 
-test('five terms, 29 courses, no invented titles', () => {
+test('five terms, 28 courses, no invented titles', () => {
   expect(TERMS).toHaveLength(5)
-  expect(TERMS.flatMap((t) => t.courses)).toHaveLength(29)
+  expect(TERMS.flatMap((t) => t.courses)).toHaveLength(28)
   // every course has at least a code or a name, and the untitled ones stay untitled
   for (const c of TERMS.flatMap((t) => t.courses)) expect(c.code ?? c.name).toBeTruthy()
   const untitled = ['ASIAN 2211', 'INFO 1260', 'PE 1300', 'MUSIC 1101', 'NS 2470', 'ASIAN 4377', 'ASTRO 2201', 'INFO 4505']
@@ -394,7 +394,7 @@ test('education carries the degree, both minors and every course exactly once', 
   expect(m.minors.join(' ')).toContain('Artificial Intelligence')
   expect(m.minors.join(' ')).toContain('Applied Economics')
   expect(m.terms).toEqual(['Fall 2024', 'Spring 2025', 'Fall 2025', 'Spring 2026', 'Fall 2026'])
-  expect(m.courses).toBe(29)
+  expect(m.courses).toBe(28)
   expect(new Set(m.codes).size).toBe(m.codes.length)   // no course listed twice
   expect(m.codes).toContain('CS 4820')
   expect(m.codes).toContain('CS 2110')

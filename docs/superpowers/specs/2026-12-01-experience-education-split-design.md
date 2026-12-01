@@ -20,7 +20,7 @@ Cornell degree. Two things are wrong with it, both raised by Kaustav:
    the way the hero collage already behaves, instead of reading every detail at once.
 
 Underneath both: there is now far more content than the section was built for —
-full write-ups for each role, and 29 courses across five semesters.
+full write-ups for each role, and 28 courses across five semesters.
 
 ## Goals
 
@@ -62,7 +62,7 @@ full write-ups for each role, and 29 courses across five semesters.
 All three were built as throwaway prototypes in `site/proto/` and clicked through.
 
 **A — In-row expansion.** Hover opens the row where it sits; Cornell's expansion
-carries all 29 courses. One interaction, nothing new to learn. Rejected: Cornell's
+carries all 28 courses. One interaction, nothing new to learn. Rejected: Cornell's
 open state is enormous, row heights go wildly uneven, and a tall hover-expand is
 fragile — drift off it and it collapses mid-read.
 
@@ -76,7 +76,7 @@ nothing else. Education becomes its own section with the degree, the minors and 
 full course grid.
 
 **Why C wins:** the chart gets simple enough that the overlap is the only thing it
-says, and Education gets enough room that 29 courses stop being a problem to solve.
+says, and Education gets enough room that 28 courses stop being a problem to solve.
 The cost — Cornell leaves the chart, so the degree-runs-concurrent-with-both-jobs
 reading is weakened — is paid back by the chart foot note, which states it in words.
 
@@ -136,7 +136,7 @@ Third person throughout. Three corrections to what is on the page today:
 The RoboBoat result renders as a marked result on the AutoBoat row, not in the
 generic awards strip — it is a team placement, not a personal award.
 
-Coursework: five terms, Fall 2024 → Fall 2026, 29 courses, verbatim from what he
+Coursework: five terms, Fall 2024 → Fall 2026, 28 courses, verbatim from what he
 supplied. Courses he gave without a title (ASIAN 2211, INFO 1260, PE 1300, MUSIC
 1101, NS 2470, ASIAN 4377, ASTRO 2201, INFO 4505) render as code only — **no
 titles are to be invented for them.**
