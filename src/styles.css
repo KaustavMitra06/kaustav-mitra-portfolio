@@ -570,7 +570,7 @@ a { color: inherit; }
 /* Translucent, so the gridlines stay visible through a hovered row. */
 .row:hover, .row.is-on { background: rgb(255 255 255 / .028); }
 .row.is-on .row-org { color: var(--accent); }
-.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.row-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .row-head { grid-column: 1; padding: 16px 20px; border-right: 1px solid var(--line); }
 .row-org { font-size: 16.5px; color: var(--fg); margin: 0 0 5px; line-height: 1.25; transition: color var(--fast); }
@@ -682,9 +682,9 @@ a { color: inherit; }
   }
   .row-org { font-size: 14px; }
   .row-dur { font-size: 9px; line-height: 1.5; }
-  /* .row has no box now, so selection and focus show on the head instead. */
+  /* .row has no box now, so the selected tint shows on the head instead. */
   .row.is-on .row-head { background: rgb(255 255 255 / .028); }
-  .row:focus-visible .row-head { outline: 2px solid var(--accent); outline-offset: -2px; }
+
 
   .track {
     grid-row: 2; height: var(--track-h); min-height: 0;
@@ -831,6 +831,10 @@ a { color: inherit; }
   .readout-desc .word { opacity: 1 !important; filter: none !important; transform: none !important; }
   .hero-lamp { opacity: 1 !important; }
   .wipe { clip-path: none; opacity: 1; }
-  .reveal > *, .tl-row, .skill-group, .hero-note { opacity: 1 !important; transform: none !important; }
+  .reveal > *, .row, .term, .skill-group, .hero-note { opacity: 1 !important; transform: none !important; }
+  /* Calm mode gets the writing without having to hover for it: every row is
+     open, so the section reads top to bottom as plain text. */
+  .row-detail { grid-template-rows: 1fr !important; }
+  .detail-inner { opacity: 1 !important; }
 }
 html.still .agent, html.still .wire, html.still .marquee, html.still .hero-face-scrim { display: none !important; }

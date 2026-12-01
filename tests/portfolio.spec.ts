@@ -119,11 +119,11 @@ test.describe('content', () => {
     }
     const state = await page.evaluate(() => ({
       showcase: document.querySelectorAll('.stageview.is-in, .readout.is-in, .picklist.is-in').length,
-      roles: document.querySelectorAll('.tl-row.is-in').length,
+      roles: document.querySelectorAll('.row.is-in').length,
       skills: document.querySelectorAll('.skill-group.is-in').length,
       sideways: document.documentElement.scrollWidth > window.innerWidth + 1,
     }))
-    expect(state).toEqual({ showcase: 3, roles: 3, skills: 4, sideways: false })
+    expect(state).toEqual({ showcase: 3, roles: 2, skills: 4, sideways: false })
   })
 })
 
@@ -278,40 +278,46 @@ test.describe('opening a role', () => {
     await page.locator('#experience').scrollIntoViewIfNeeded()
     await page.waitForTimeout(1000)
     const rows = page.locator('.row')
-    await expect(rows.first()).toHaveAttribute('aria-expanded', 'false')
-    await rows.first().hover()
+    const heads = page.locator('.row-head')
+    // the head is the control: the row is `display: contents` once rotated
+    await expect(heads.first()).toHaveAttribute('aria-expanded', 'false')
+    await heads.first().hover()
     await page.waitForTimeout(700)
-    await expect(rows.first()).toHaveAttribute('aria-expanded', 'true')
+    await expect(heads.first()).toHaveAttribute('aria-expanded', 'true')
     await expect(rows.first().locator('.detail-inner')).toBeVisible()
     // sticky: moving within the same row does not collapse it
-    await rows.first().locator('.row-head').hover()
+    await heads.first().hover()
     await page.waitForTimeout(300)
-    await expect(rows.first()).toHaveAttribute('aria-expanded', 'true')
+    await expect(heads.first()).toHaveAttribute('aria-expanded', 'true')
     // the other row takes over, and only one is ever open
-    await rows.nth(1).hover()
+    await heads.nth(1).hover()
     await page.waitForTimeout(700)
-    await expect(rows.first()).toHaveAttribute('aria-expanded', 'false')
-    expect(await page.locator('.row[aria-expanded="true"]').count()).toBe(1)
-    // keyboard
-    await rows.first().focus()
+    await expect(heads.first()).toHaveAttribute('aria-expanded', 'false')
+    expect(await page.locator('.row-head[aria-expanded="true"]').count()).toBe(1)
+    // keyboard — with the pointer parked away from the chart, so this tests the
+    // keyboard and not where a scroll happened to leave the cursor
+    await page.mouse.move(0, 0)
+    await heads.first().focus()
     await page.waitForTimeout(500)
-    await expect(rows.first()).toHaveAttribute('aria-expanded', 'true')
+    await expect(heads.first()).toHaveAttribute('aria-expanded', 'true')
   })
 
   test('an expanded row keeps 44px touch targets', async ({ page }) => {
     await page.goto('/')
     await page.locator('#experience').scrollIntoViewIfNeeded()
-    await page.locator('.row').first().hover()
+    await page.locator('.row-head').first().hover()
     await page.waitForTimeout(800)
+    // the head is what a finger actually lands on, and it is a real box in both
+    // layouts — the row itself is `display: contents` once the chart rotates
     const heights = await page.evaluate(() =>
-      [...document.querySelectorAll('.row')].map((r) => r.getBoundingClientRect().height))
+      [...document.querySelectorAll('.row-head')].map((r) => r.getBoundingClientRect().height))
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(44)
   })
 
   test('the result rides on the AutoBoat row', async ({ page }) => {
     await page.goto('/')
     await page.locator('#experience').scrollIntoViewIfNeeded()
-    await page.locator('.row').first().hover()
+    await page.locator('.row-head').first().hover()
     await page.waitForTimeout(800)
     await expect(page.locator('.row').first().locator('.row-result')).toContainText('RoboBoat 2026')
   })
@@ -405,4 +411,21 @@ test.describe('the chart on a phone', () => {
     expect(await page.evaluate(() =>
       document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
   })
+})
+
+test('reduced-motion visitors get the whole section, no hovering required', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' })
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await page.locator('#education').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(800)
+  const m = await page.evaluate(() => ({
+    rows: [...document.querySelectorAll('.row')].filter((r) => getComputedStyle(r).opacity === '1').length,
+    terms: [...document.querySelectorAll('.term')].filter((t) => getComputedStyle(t).opacity === '1').length,
+    detail: [...document.querySelectorAll('.detail-inner')].some((d) => d.getBoundingClientRect().height > 0),
+  }))
+  expect(m.rows).toBe(2)
+  expect(m.terms).toBe(5)
+  expect(m.detail).toBe(true)
+  await ctx.close()
 })

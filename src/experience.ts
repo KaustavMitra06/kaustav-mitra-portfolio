@@ -39,8 +39,9 @@ export function experienceMarkup(): string {
     // left/width drive the horizontal chart; --at/--len let the mobile stylesheet
     // read the same two numbers down the page instead of across it.
     return `
-      <li class="row" data-i="${i}" tabindex="0" role="button" aria-expanded="false">
-        <div class="row-head">
+      <li class="row" data-i="${i}">
+        <div class="row-head" tabindex="0" role="button"
+             aria-expanded="false" aria-controls="role-detail-${i}">
           <p class="row-org">${r.org}</p>
           <p class="row-role">${r.role}</p>
           <p class="row-dur">${label(r.from)} — ${r.to ? label(r.to) : 'present'} · ${duration(r.from, r.to)}</p>
@@ -51,7 +52,7 @@ export function experienceMarkup(): string {
             <b>${r.to ? label(r.to) : 'Present'}</b>
           </span>
         </div>
-        <div class="row-detail"><div><div class="detail-inner">
+        <div class="row-detail" id="role-detail-${i}" role="region" aria-label="${r.org}"><div><div class="detail-inner">
           <p class="detail-lede">${r.lede}</p>
           ${r.body.map((p) => `<p>${p}</p>`).join('')}
           ${r.result ? `<p><span class="row-result">${r.result}</span></p>` : ''}
@@ -81,21 +82,37 @@ export function mountExperience(root: ParentNode): void {
    * another row is touched. Without that, a row flickers shut every time the
    * pointer crosses a gap on its way somewhere else.
    */
+  const heads = rows.map((r) => r.querySelector<HTMLElement>('.row-head'))
   let active = -1
   function select(i: number) {
     if (i === active) return
     active = i
-    rows.forEach((el, j) => {
-      el.classList.toggle('is-on', j === i)
-      el.setAttribute('aria-expanded', String(j === i))
-    })
+    rows.forEach((el, j) => el.classList.toggle('is-on', j === i))
+    // aria-expanded belongs on the control, which is the head: once the chart
+    // rotates the row is `display: contents` and cannot be focused at all.
+    heads.forEach((h, j) => h?.setAttribute('aria-expanded', String(j === i)))
   }
 
-  rows.forEach((el, i) => {
-    el.addEventListener('pointerenter', () => select(i))
-    el.addEventListener('focus', () => select(i))
-    el.addEventListener('click', () => select(active === i ? -1 : i))
-    el.addEventListener('keydown', (e) => {
+  /**
+   * Delegated, not per-row. On a phone the row is `display: contents` so it has
+   * no box of its own — pointerenter would never fire on it. A delegated
+   * listener bubbles from whichever child the pointer is over, so one listener
+   * covers both layouts.
+   *
+   * `pointermove`, not `pointerover`: `pointerover` also fires when a scroll
+   * slides a different row under a stationary cursor, which would yank the
+   * selection away from whatever the keyboard had just focused.
+   */
+  const list = chart.querySelector<HTMLElement>('.rows')
+  list?.addEventListener('pointermove', (e) => {
+    const row = (e.target as Element | null)?.closest<HTMLElement>('.row')
+    if (row) select(rows.indexOf(row))
+  })
+
+  heads.forEach((el, i) => {
+    el?.addEventListener('focus', () => select(i))
+    el?.addEventListener('click', () => select(active === i ? -1 : i))
+    el?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(active === i ? -1 : i) }
     })
   })
