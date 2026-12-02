@@ -19,11 +19,16 @@ export interface Agent {
   spec: AgentSpec
   dot: HTMLElement
   talk: HTMLElement
-  at(x: number, y: number): void
+  /** `ms` sets the transform transition; omit it to move with whatever is set. */
+  at(x: number, y: number, ms?: number): void
   show(on: boolean): void
   haul(on: boolean): void
   party(on: boolean): void
   say(text: string | null): void
+  /** Recolour the pointer and the name tag mid-flight. */
+  tint(colour: string): void
+  /** Carry a named tool as a text chip; null sets it down. */
+  load(text: string | null): void
 }
 
 export function createAgents(host: HTMLElement, specs: AgentSpec[]): Agent[] {
@@ -37,14 +42,30 @@ export function createAgents(host: HTMLElement, specs: AgentSpec[]): Agent[] {
       (spec.cargo
         ? `<span class="agent-cargo">${iconSvg(spec.cargo)}</span>`
         : '') +
+      `<span class="agent-load"></span>` +
       `<span class="agent-talk"></span><i class="agent-dot"></i>` +
       `<b class="agent-tag" style="background:${spec.color}">${spec.name}</b>`
     host.appendChild(el)
     const dot = el.querySelector<HTMLElement>('.agent-dot')!
     const talk = el.querySelector<HTMLElement>('.agent-talk')!
+    const load = el.querySelector<HTMLElement>('.agent-load')!
+    const tag = el.querySelector<HTMLElement>('.agent-tag')!
     return {
       el, spec, dot, talk,
-      at(x, y) { el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)` },
+      at(x, y, ms) {
+        // Only touch the transition when a duration is asked for: assemble()
+        // and the hero set their own, and must keep it.
+        if (ms !== undefined) {
+          el.style.transition = `transform ${ms}ms cubic-bezier(.16,1,.3,1), opacity .32s`
+        }
+        el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`
+      },
+      tint(colour) { el.style.color = colour; tag.style.background = colour },
+      load(text) {
+        if (text === null) { el.classList.remove('is-loaded'); return }
+        if (load.textContent !== text) load.textContent = text
+        el.classList.add('is-loaded')
+      },
       show(on) { el.classList.toggle('is-live', on) },
       haul(on) { el.classList.toggle('is-hauling', on) },
       party(on) { el.classList.toggle('is-party', on) },
