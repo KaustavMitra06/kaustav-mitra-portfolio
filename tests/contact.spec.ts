@@ -61,3 +61,42 @@ test('the local time reads in his timezone', async ({ page }) => {
   await page.goto('/#contact')
   await expect(page.locator('.cc-fact', { hasText: 'Local time' })).toContainText(/\d{2}:\d{2} ET/)
 })
+
+test('the copy button puts the address on the clipboard', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#contact')
+  await page.locator('.cc-copy').click()
+  await expect(page.locator('.cc-copy')).toHaveText(/copied/i)
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('km992@cornell.edu')
+})
+
+// Review Focus 1
+test('no clipboard API means a fallback, not an exception', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { get: () => undefined })
+  })
+  await page.goto('/#contact')
+  await page.locator('.cc-copy').click()
+  expect(errors).toEqual([])
+  // the address is selected instead, so the visitor can copy it by hand
+  expect(await page.evaluate(() => String(window.getSelection()))).toContain('km992@cornell.edu')
+})
+
+// Review Focus 4
+test('copy works by tap, and the controls are big enough for a thumb', async ({ page, context, isMobile }) => {
+  test.skip(!isMobile, 'touch-only')
+  // Without this grant Chromium denies writeText and the button correctly
+  // takes its fallback branch — which would test the fallback, not the tap.
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#contact')
+  await page.locator('.cc-copy').tap()
+  await expect(page.locator('.cc-copy')).toHaveText(/copied/i)
+  for (const sel of ['.cc-copy', '.cc-ctas a']) {
+    for (const el of await page.locator(sel).all()) {
+      const b = await el.boundingBox()
+      expect(b!.height, sel).toBeGreaterThanOrEqual(44)
+    }
+  }
+})

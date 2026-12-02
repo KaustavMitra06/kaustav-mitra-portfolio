@@ -84,9 +84,52 @@ export function contactMarkup(): string {
     </div>`
 }
 
+/**
+ * Select the address in the page so the visitor can copy it by hand.
+ *
+ * This is the whole fallback. `navigator.clipboard` needs a secure context,
+ * and nothing guarantees one wherever this ends up hosted — so the button
+ * must never throw, and must never leave someone with no way to get the
+ * address. Selecting it is one keystroke short of the happy path.
+ */
+function selectAddress(link: HTMLElement): void {
+  const sel = window.getSelection()
+  if (!sel) return
+  const range = document.createRange()
+  range.selectNodeContents(link)
+  sel.removeAllRanges()
+  sel.addRange(range)
+}
+
 export function mountContact(root: ParentNode): void {
   const card = root.querySelector<HTMLElement>('#contact-card')
   if (!card) return
+
+  const copy = card.querySelector<HTMLButtonElement>('.cc-copy')
+  const label = copy?.querySelector<HTMLElement>('.cc-copy-label')
+  const link = card.querySelector<HTMLElement>('.cc-mail a')
+  if (copy && label && link) {
+    let revert: number | undefined
+    const done = (text: string): void => {
+      label.textContent = text
+      copy.classList.add('is-done')
+      clearTimeout(revert)
+      revert = setTimeout(() => {
+        label.textContent = 'Copy'
+        copy.classList.remove('is-done')
+      }, 1400)
+    }
+    copy.addEventListener('click', () => {
+      // Optional chaining on `clipboard` itself, not just `writeText`: the
+      // whole object is absent on an insecure origin, and reading through
+      // it is what would throw.
+      const wrote = navigator.clipboard?.writeText(ME.email)
+      if (!wrote) { selectAddress(link); done('Select & copy'); return }
+      // A rejected promise is the permission case, which looks the same to
+      // the visitor as no API at all.
+      wrote.then(() => done('Copied'), () => { selectAddress(link); done('Select & copy') })
+    })
+  }
 
   // The clock is the one value on the card that is true only for an instant.
   // A minute is the smallest unit it prints, so a minute is how often it is
