@@ -45,9 +45,11 @@ are committed under `docs/superpowers/`.
 | `2469ad0` | section 04 becomes a graph: label layer and sub-820px reflow |
 | `c69dde8` | the 41 wires, drawn and lit |
 | `391aa7e` | the crew works the graph in both directions |
+| `8a78915` | fixes from the whole-branch review — 2 Critical, 6 Important |
+| `7ec78ea` | the reverse tour no longer lands the crew on top of itself |
 
-**Verified:** `tsc` clean · Playwright **134 passed / 20 skipped / 0 failed** ·
-build 57.07 kB JS (20.43 kB gzipped).
+**Verified:** `tsc` clean · Playwright **147 passed / 25 skipped / 0 failed** ·
+build 57.9 kB JS (20.7 kB gzipped).
 
 ### Section 04: what it is now
 
@@ -84,7 +86,32 @@ index number 21px behind the sticky header.
 Course count is **28**, not the 29 the design first claimed — recounted from his
 own list (7+4+5+7+5).
 
-### What the review caught, and what it says about the tests
+### What the second review caught
+
+A fresh reviewer graded the section 04 branch and found **two Criticals that a
+green suite had not noticed**, both because the tests asserted the wrong thing:
+
+- **A work node did not navigate.** `#work/<slug>` is not an element id, so the
+  browser scrolled nowhere and nothing else did — measured at **-3348px**. The
+  spec calls this cross-link "the half of the request a prettier list would
+  miss". The test asserted only the URL and the title, both true without any
+  navigation.
+- **Every wire was drawn 14px low.** `.sg-side` reveals from `translateY(14px)`
+  and the wires were measured pre-reveal; a transform does not change layout
+  size, so the `ResizeObserver` never corrected it. Row pitch is ~24px, so each
+  wire left from past halfway to the *next* tool's row. The test asserted only
+  that `d` *changed* after a resize, never that it was right.
+
+Plus six Importants, including an agent hijacked mid-delivery on the only node
+with more tools than there are agents, and 27 visible-but-unfocusable links
+below 820px.
+
+**Lesson worth keeping, again:** a test that asserts a value *changed* is not a
+test that it is *correct*, and a test written before the feature exists can
+pass vacuously forever. Assert the end state, and assert the test found
+something to measure.
+
+### What the first review caught, and what it says about the tests
 
 A fresh reviewer graded the branch "not ready to merge" on two Criticals, both on
 the phone path, both invisible to a green suite:
@@ -116,6 +143,13 @@ Test taps, and test legibility, not just existence.
       the review notes; none are user-visible defects.
 - [ ] No git remote; **not deployed**. `decoder` is still what is live.
 - [ ] No favicon, no OG image, no résumé PDF.
+- [ ] On the reverse tour an agent's chip and its neighbour's name tag still
+      graze; tags are readable, one chip is partly covered.
+- [ ] `.sg-note` prepends a derived clause to the copy the design pinned
+      exactly — wants his sign-off.
+- [ ] Dead CSS rule `.sg-stage > svg` (no `.sg-stage` exists).
+- [ ] A re-dispatched agent glides in from its last landing spot (missing
+      `ms = 0` on the first `at()`).
 - [ ] Nine new tech marks were drawn by hand (TensorFlow, Tailwind, Docker,
       Vercel, Angular, Java, C, C#, GitHub Actions) — worth a look before ship.
 
