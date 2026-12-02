@@ -361,11 +361,46 @@ const MARKS: Record<string, string> = {
   rag: `<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H19v16H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M8 9h7M8 13h5"/>`,
   ros: `<circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="12" cy="17" r="2.4"/><path d="M7.8 7.6 10.6 15M13.4 15l2.8-7.4M8.4 6h7.2"/>`,
   vitest: `<path d="M4 5.5 12 19l8-13.5"/><path d="M9.5 5.5h5"/>`,
+  tensorflow: `<path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M12 7v9M12 7l4.6 2.6M12 11.6l3.4 2"/>`,
+  tailwind: `<path d="M3.2 11.2c1-3.4 3-5.1 6.2-5.1 4.7 0 5.3 3.4 7.7 4 1.6.4 3-.2 4.2-1.8-1 3.4-3 5.1-6.2 5.1-4.7 0-5.3-3.4-7.7-4-1.6-.4-3 .2-4.2 1.8z"/><path d="M3.2 17.8c1-3.4 3-5.1 6.2-5.1"/>`,
+  angular: `<path d="M12 2.6 3.6 5.6 4.9 17 12 21.4 19.1 17l1.3-11.4z"/><path d="M8.4 15.4 12 6.6l3.6 8.8M9.8 12.9h4.4"/>`,
+  docker: `<path d="M4 13.5h14.5c1.4 0 2.3-.9 2.6-2.4-1-.6-2.1-.7-3.2-.2"/><rect x="5.2" y="9.8" width="3" height="3"/><rect x="9" y="9.8" width="3" height="3"/><rect x="12.8" y="9.8" width="3" height="3"/><rect x="9" y="6.3" width="3" height="3"/><path d="M4 13.5c0 4 2.6 6.2 6.6 6.2 4.8 0 8.4-2.3 9.9-6.6"/>`,
+  vercel: `<path d="M12 4.2 21 19.8H3z"/>`,
+  java: `<path d="M9.4 3.2c-2.2 2 1.6 3.2 1.6 5 0 .9-.6 1.6-1.4 2.2"/><path d="M6.6 12.6c-1.6.7-2.4 1.6-2.4 2.5 0 2 3.6 3 7.8 3s7.8-1 7.8-3c0-1-1-1.9-2.8-2.6"/><path d="M8.4 16.4c-.8.3-1.2.7-1.2 1.1 0 1.2 2.6 1.9 5.8 1.9"/>`,
+  'github-actions': `<circle cx="12" cy="12" r="8.6"/><path d="M10.2 8.6 15 12l-4.8 3.4z"/>`,
+  c: `<path d="M17 8.2a6.2 6.2 0 1 0 0 7.6"/>`,
+  'c-sharp': `<path d="M14.2 8.6a5.4 5.4 0 1 0 0 6.8"/><path d="M17.6 8.6 17 15.4M20.2 8.6l-.6 6.8M16.4 10.6h4.4M16.1 13.4h4.4"/>`,
+}
+
+/** Every key in MARKS, for the vocabulary test in tests/tools.spec.ts. */
+export const MARKS_KEYS: string[] = Object.keys(MARKS)
+
+/**
+ * Canonical tool name -> MARKS key, for the names a lowercase of the display
+ * string cannot reach. 'RAG / LLMs' is the one that matters: without it the
+ * canonical rename would drop the only mark FloraSense's chip ever had.
+ *
+ * This lives here, beside MARKS, rather than in tools.ts: tools.ts imports
+ * PROJECT_ENTRIES from this module, so importing back would make a cycle and
+ * leave PROJECT_ENTRIES in TDZ while tools.ts builds WORK. tools.ts re-exports
+ * it instead.
+ */
+export const MARK_KEY: Record<string, string> = {
+  'RAG / LLMs': 'rag',
+  'C#': 'c-sharp',
+  C: 'c',
+  Java: 'java',
+  TensorFlow: 'tensorflow',
+  Tailwind: 'tailwind',
+  Angular: 'angular',
+  Docker: 'docker',
+  Vercel: 'vercel',
+  'GitHub Actions': 'github-actions',
 }
 
 const FALLBACK = `<rect x="4" y="4" width="16" height="16"/><path d="M9 9h6v6H9z"/>`
 
 export function techMark(name: string): string {
-  const key = name.toLowerCase()
+  const key = MARK_KEY[name] ?? name.toLowerCase()
   return `<svg viewBox="0 0 24 24" ${V} stroke-width="1.3" aria-hidden="true">${MARKS[key] ?? FALLBACK}</svg>`
 }
