@@ -27,3 +27,33 @@ test('every agent is built with a load chip, ready to carry a named tool', async
   })
   expect(corners.load).not.toBe(corners.talk)
 })
+
+test('a project hash selects that project in section 01', async ({ page }) => {
+  await page.goto('/#work/maze')
+  await expect(page.locator('#ex-title')).toHaveText('Maze Engine')
+})
+
+test('switching the hash switches the project without a reload', async ({ page }) => {
+  await page.goto('/#work/maze')
+  await expect(page.locator('#ex-title')).toHaveText('Maze Engine')
+  await page.evaluate(() => { location.hash = '#work/buzzer' })
+  await expect(page.locator('#ex-title')).toHaveText('Buzzer')
+})
+
+// Review Focus 3
+test('an unknown or malformed hash falls back without throwing', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  for (const h of ['#work/bogus', '#work/', '#work', '#work/../x']) {
+    await page.goto('/' + h)
+    await expect(page.locator('#ex-title')).not.toBeEmpty()
+  }
+  expect(errors).toEqual([])
+})
+
+test('GitHub is on every project but is not shown as a chip', async ({ page }) => {
+  await page.goto('/#work/buzzer')
+  const chips = await page.locator('#ex-tech li span').allTextContents()
+  expect(chips).toContain('Vitest')
+  expect(chips).not.toContain('GitHub')
+})

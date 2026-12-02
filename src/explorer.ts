@@ -1,4 +1,5 @@
 import { CATEGORY_VISUAL, PROJECT_ENTRIES, PROJECT_VISUAL, techMark, type ProjectEntry } from './projects'
+import { UNIVERSAL } from './tools'
 import { assemble } from './crew'
 import { isStill, onFirstVisible } from './motion'
 
@@ -117,7 +118,9 @@ export function mountExplorer(root: ParentNode): void {
     else words.forEach((w, n) => setTimeout(() => w.classList.add('is-in'), n * 18))
 
     tech.replaceChildren()
-    for (const t of p.tech) {
+    // UNIVERSAL is on every project, so as a chip it differentiates nothing.
+    // It still draws its wires in the graph, where "on everything" is the point.
+    for (const t of p.tech.filter((x) => !UNIVERSAL.includes(x))) {
       const li = document.createElement('li')
       li.innerHTML = `${techMark(t)}<span>${t}</span>`
       tech.appendChild(li)
@@ -155,7 +158,24 @@ export function mountExplorer(root: ParentNode): void {
     if (k === 'ArrowLeft') { e.preventDefault(); show(active - 1) }
   })
 
-  show(0)
+  /**
+   * `#work/<slug>` selects a project, so a work node in section 04 can be a
+   * real link rather than a scroll plus a hope: it survives a reload and it
+   * can be shared. An unknown slug leaves the default selection alone.
+   */
+  function indexFromHash(): number {
+    const m = /^#work\/([a-z0-9-]+)$/.exec(location.hash)
+    if (!m) return -1
+    return PROJECT_ENTRIES.findIndex((p) => p.slug === m[1])
+  }
+
+  const fromHash = indexFromHash()
+  show(fromHash >= 0 ? fromHash : 0)
+
+  window.addEventListener('hashchange', () => {
+    const i = indexFromHash()
+    if (i >= 0) show(i)
+  })
 
   onFirstVisible(explorer, () => {
     assemble(
