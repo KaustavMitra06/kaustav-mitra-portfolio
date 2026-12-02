@@ -933,18 +933,117 @@ section.band { scroll-margin-top: var(--topbar-h); }
 .sg-rails > .agent > svg { width: 11px; height: 13px; }
 
 /* ── contact ───────────────────────────────────────────────────────────── */
-.contact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
-@media (max-width: 760px) { .contact-grid { grid-template-columns: 1fr; } }
-.contact-card {
-  background: #0E0E0E; padding: clamp(20px, 2.8vw, 30px); text-decoration: none;
-  display: grid; gap: 8px; transition: background var(--fast);
+/* The band is the agents' host in section 05: `assemble()` positions them with
+   rectIn(target, host), and one of the seven targets (.footer) lives outside
+   the card, so the host has to be the section. */
+.band-contact { position: relative; }
+
+#contact-card {
+  display: grid; grid-template-columns: minmax(200px, 300px) 1fr;
+  border: 1px solid var(--line); background: var(--surface);
 }
-.contact-card:hover { background: #17110D; }
-.contact-kind {
+
+/* aspect-ratio, not the image's height: the frame holds its shape before the
+   photograph arrives, and keeps it if the photograph never does. */
+.cc-portrait {
+  margin: 0; position: relative; aspect-ratio: 2 / 3;
+  background: #0E0E0E; border-right: 1px solid var(--line); overflow: hidden;
+}
+.cc-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cc-portrait figcaption {
+  position: absolute; left: 0; bottom: 0; right: 0; padding: 10px 14px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--fg);
+  background: linear-gradient(transparent, rgba(9, 9, 9, .92));
+}
+
+.cc-body {
+  display: grid; align-content: start;
+  padding: clamp(20px, 2.6vw, 32px);
+  gap: clamp(16px, 2vw, 22px);
+}
+
+.cc-status {
+  margin: 0; display: flex; align-items: center; gap: 9px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--muted);
+}
+.cc-status b { color: var(--fg); font-weight: 500; }
+.cc-dot {
+  width: 7px; height: 7px; background: var(--accent); flex: none;
+  box-shadow: 0 0 0 3px rgba(255, 61, 0, .14);
+}
+
+.cc-mail {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding-bottom: clamp(16px, 2vw, 22px); border-bottom: 1px solid var(--line);
+}
+.cc-mail a {
+  font-size: clamp(19px, 2.5vw, 30px); color: var(--fg); text-decoration: none;
+  overflow-wrap: anywhere; border-bottom: 1px solid var(--line-lit);
+  transition: color var(--fast), border-color var(--fast);
+}
+.cc-mail a:hover { color: var(--accent); border-color: var(--accent); }
+.cc-copy {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .14em;
+  text-transform: uppercase; cursor: pointer; color: var(--muted);
+  background: none; border: 1px solid var(--line);
+  min-height: 44px; padding: 0 14px; flex: none;
+  transition: color var(--fast), border-color var(--fast);
+}
+.cc-copy:hover { color: var(--fg); border-color: var(--line-lit); }
+.cc-copy.is-done { color: var(--accent); border-color: var(--accent); }
+
+.cc-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.cc-fact { display: grid; gap: 6px; align-content: start; }
+.cc-fact-k {
   font-family: var(--mono); font-size: 10px; letter-spacing: .16em;
   text-transform: uppercase; color: var(--accent);
 }
-.contact-value { font-size: 16px; overflow-wrap: anywhere; }
+.cc-fact-v { font-size: 14px; color: var(--fg); }
+
+.cc-seeking { display: grid; gap: 10px; }
+.cc-seeking p { margin: 0; }
+.cc-seeking ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.cc-seeking li {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--muted);
+  border: 1px solid var(--line); padding: 7px 11px;
+}
+
+.cc-ctas { display: flex; flex-wrap: wrap; gap: 8px; }
+.cc-cta {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 44px; padding: 0 16px; text-decoration: none;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--muted);
+  border: 1px solid var(--line);
+  transition: color var(--fast), border-color var(--fast), background var(--fast);
+}
+.cc-cta:hover { color: var(--fg); border-color: var(--line-lit); }
+.cc-cta-lead { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+.cc-cta-lead:hover { color: var(--accent-fg); background: #FF5A24; border-color: #FF5A24; }
+.cc-cta-note { color: inherit; opacity: .55; }
+
+/* The crew's targets start hidden and are revealed by assemble(). They carry
+   no .reveal class on purpose: mountSections would otherwise open them on
+   scroll and the agents would arrive at work already done. */
+.cc-portrait, .cc-status, .cc-mail, .cc-facts, .cc-seeking, .cc-ctas, .footer {
+  opacity: 0; transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease);
+}
+.cc-status, .cc-mail, .cc-facts, .cc-seeking, .cc-ctas { transform: translateY(12px); }
+.cc-portrait.is-in, .cc-status.is-in, .cc-mail.is-in, .cc-facts.is-in,
+.cc-seeking.is-in, .cc-ctas.is-in, .footer.is-in { opacity: 1; transform: none; }
+
+@media (max-width: 760px) {
+  #contact-card { grid-template-columns: 1fr; }
+  /* One column: a 2:3 portrait at full width would be most of a phone screen
+     before the address appears, so the frame goes wide instead of tall. */
+  .cc-portrait { aspect-ratio: 4 / 3; border-right: 0; border-bottom: 1px solid var(--line); }
+  .cc-portrait img { object-position: 50% 28%; }
+  .cc-facts { grid-template-columns: 1fr 1fr; }
+}
+
 .footer {
   margin-top: clamp(34px, 5vw, 56px); padding-top: 22px;
   border-top: 1px solid var(--line); display: grid; gap: 7px;
@@ -966,6 +1065,12 @@ section.band { scroll-margin-top: var(--topbar-h); }
   .hero-lamp { opacity: 1 !important; }
   .wipe { clip-path: none; opacity: 1; }
   .reveal > *, .row, .term, .skill-group, .hero-note { opacity: 1 !important; transform: none !important; }
+  /* Belt and braces on the one band whose content is revealed only by the
+     crew: assemble() opens it when isStill(), and this opens it if it never
+     runs at all. A contact card nobody can read is the worst failure here. */
+  .cc-portrait, .cc-status, .cc-mail, .cc-facts, .cc-seeking, .cc-ctas, .footer {
+    opacity: 1 !important; transform: none !important;
+  }
   /* Calm mode gets the writing without having to hover for it: every row is
      open, so the section reads top to bottom as plain text. */
   .row-detail { grid-template-rows: 1fr !important; }

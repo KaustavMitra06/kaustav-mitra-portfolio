@@ -17,3 +17,47 @@ test('the résumé it links to is a PDF that exists', () => {
   expect(existsSync('public' + ME.resume)).toBe(true)
   expect(readFileSync('public' + ME.resume).subarray(0, 5).toString()).toBe('%PDF-')
 })
+
+test('the email is present, correct and clickable', async ({ page }) => {
+  await page.goto('/#contact')
+  const mail = page.locator('.cc-mail a[href^="mailto:"]')
+  await expect(mail).toHaveAttribute('href', 'mailto:km992@cornell.edu')
+  await expect(mail).toHaveText('km992@cornell.edu')
+})
+
+test('the card prints only facts he actually stated', async ({ page }) => {
+  await page.goto('/#contact')
+  const text = await page.locator('#contact-card').innerText()
+  expect(text).toContain('Ithaca, New York')
+  expect(text).toContain('May 2028')
+  // Case-insensitive: the status row is `text-transform: uppercase`, which
+  // innerText reflects, and the spec's own mock shows it as "SUMMER 2027".
+  // The claim is what is under test, not the casing CSS renders it in.
+  expect(text).toMatch(/summer 2027/i)
+  expect(text.toLowerCase()).not.toContain('replies within')   // never said it
+  await expect(page.locator('.cc-ctas a')).toHaveCount(4)      // email, resume, github, linkedin
+})
+
+// Review Focus 5
+test('the résumé button points at a file the site actually serves', async ({ page, request }) => {
+  await page.goto('/#contact')
+  const btn = page.locator('.cc-ctas [data-cta="resume"]')
+  await expect(btn).toHaveAttribute('href', '/kaustav-mitra-resume.pdf')
+  const res = await request.get('/kaustav-mitra-resume.pdf')
+  expect(res.status()).toBe(200)
+  expect(res.headers()['content-type']).toContain('pdf')
+})
+
+// Review Focus 2
+test('a portrait that never loads does not collapse the card', async ({ page }) => {
+  await page.route('**/kaustav.jpg', (r) => r.abort())
+  await page.goto('/#contact')
+  const box = await page.locator('.cc-portrait').boundingBox()
+  expect(box!.height).toBeGreaterThan(200)
+  await expect(page.locator('.cc-portrait img')).toHaveAttribute('alt', /Kaustav/)
+})
+
+test('the local time reads in his timezone', async ({ page }) => {
+  await page.goto('/#contact')
+  await expect(page.locator('.cc-fact', { hasText: 'Local time' })).toContainText(/\d{2}:\d{2} ET/)
+})
