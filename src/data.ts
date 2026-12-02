@@ -9,6 +9,23 @@ export const ME = {
   github: 'https://github.com/KaustavMitra06',
   linkedin: 'https://linkedin.com/in/kaustavxmitra',
   location: 'Ithaca, New York',
+
+  /**
+   * The facts section 05's card prints. They live here rather than in the
+   * markup so the card states nothing that is not data, and so a test can
+   * read the claim and the page's rendering of it from the same place.
+   */
+  portrait: '/kaustav.jpg',
+  status: { open: true, from: 'Summer 2027' },
+  seeking: ['Machine learning', 'Perception', 'Applied research', 'Full-stack'],
+  timezone: 'America/New_York',
+  graduating: 'May 2028',
+  /**
+   * Annotated, not inferred: `as const` would narrow this to its literal and
+   * make the "no résumé" branch in `contact.ts` unreachable code. Clearing it
+   * to `undefined` must remove the button and change nothing else.
+   */
+  resume: '/kaustav-mitra-resume.pdf' as string | undefined,
 } as const
 
 /**
