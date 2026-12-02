@@ -162,3 +162,84 @@ test('with reduced motion the wires are already drawn', async ({ browser }) => {
   await expect(page.locator('.agent.is-live')).toHaveCount(0)
   await ctx.close()
 })
+
+/** The tours live with the wires: above 820px only. */
+test.describe('the crew', () => {
+  test.skip(({ isMobile }) => !!isMobile, 'the crew works the wire layer, which phones do not get')
+
+  test('a tool with many wires sends one agent per wire, in parallel', async ({ page }) => {
+    await page.goto('/#skills')
+    await page.locator('#tool-github').focus()
+    // 7 agents at a 90ms stagger: the last takes off at 540ms, and none stands
+    // down before 1200ms. 700ms is inside that window for all seven.
+    await page.waitForTimeout(700)
+    expect(await page.locator('#skillgraph .agent.is-live').count()).toBe(7)
+  })
+
+  test('every agent announces the node it is actually at', async ({ page }) => {
+    await page.goto('/#skills')
+    await page.locator('#tool-github').focus()
+    await page.waitForTimeout(900)
+    const tags = await page.locator('#skillgraph .agent.is-live .agent-tag').allTextContents()
+    expect(new Set(tags).size).toBe(tags.length)   // no agent reused, so no mislabelling
+  })
+
+  test('the pointer is drawn at label scale, not hero scale', async ({ page }) => {
+    await page.goto('/#skills')
+    await page.locator('#tool-python').focus()
+    await page.waitForTimeout(300)
+    const box = await page.locator('#skillgraph .agent.is-live > svg').first().boundingBox()
+    expect(box!.width).toBeLessThan(14)
+    expect(box!.height).toBeLessThan(16)
+  })
+
+  // Review Focus 2 — the labels are the content; the tour is decoration.
+  test('work labels stay readable while the crew is mid-tour', async ({ page }) => {
+    await page.goto('/#skills')
+    await page.locator('#tool-github').focus()
+    await page.waitForTimeout(600)
+    // One snapshot: the agents stand down at 1200ms, so reading them box by
+    // box across awaits measures a moving target and eventually waits on one
+    // that has already left.
+    const hits = await page.evaluate(() => {
+      const r = (e: Element) => e.getBoundingClientRect()
+      const labels = [...document.querySelectorAll('#skillgraph .sg-node-label')].map(r)
+      const tags = [...document.querySelectorAll('#skillgraph .agent.is-live .agent-tag')].map(r)
+      const bad: string[] = []
+      labels.forEach((l, i) => tags.forEach((t, k) => {
+        if (t.left < l.right && t.right > l.left && t.top < l.bottom && t.bottom > l.top) {
+          bad.push(`tag ${k} covers label ${i}`)
+        }
+      }))
+      return { bad, labels: labels.length, tags: tags.length }
+    })
+    expect(hits.tags).toBeGreaterThan(0)   // or the check proves nothing
+    expect(hits.labels).toBe(7)
+    expect(hits.bad).toEqual([])
+  })
+
+  // Review Focus 4
+  test('crossing the breakpoint mid-tour leaves nothing orphaned', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto('/#skills')
+    await page.locator('#tool-github').focus()
+    await page.setViewportSize({ width: 500, height: 900 })
+    await page.waitForTimeout(400)
+    await expect(page.locator('#skillgraph .agent.is-live')).toHaveCount(0)
+    await expect(page.locator('#sg-wires')).toHaveCount(0)
+    await page.locator('#tool-ocaml').click()
+    await expect(page.locator('.sg-readout')).toContainText('Maze')
+    expect(errors).toEqual([])
+  })
+
+  // Review Focus 5
+  test('switching on reduced motion mid-tour stops the crew', async ({ page }) => {
+    await page.goto('/#skills')
+    await page.locator('#tool-github').focus()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForTimeout(400)
+    await expect(page.locator('#skillgraph .agent.is-live')).toHaveCount(0)
+    await expect(page.locator('#sg-wires .sg-wire')).toHaveCount(41)
+  })
+})

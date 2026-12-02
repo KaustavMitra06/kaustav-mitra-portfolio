@@ -1,3 +1,4 @@
+import { createAgents, type Agent } from './crew'
 import { isStill, onFirstVisible, onStillChange, rectIn, revealStagger } from './motion'
 import { GROUPS, TOOLS, WIRES, WORK, colourOf, toolId, toolsOf, usedIn } from './tools'
 
@@ -209,6 +210,100 @@ function lightWires(kind: 'tool' | 'work', key: string): void {
   }
 }
 
+/* ── the crew ───────────────────────────────────────────────────────────── */
+
+/**
+ * Seven agents, one per work node.
+ *
+ * Not a number picked for flavour: with fewer, an agent gets reused inside a
+ * single tour and arrives at one node still wearing the name it was given for
+ * another — a visible lie about the data. Seven is also the hero's crew and
+ * the footer's claim.
+ */
+const CREW: { name: string; color: string }[] = [
+  { name: 'Wiring', color: '#9AE6B4' },
+  { name: 'Trace', color: '#6AA8FF' },
+  { name: 'Audit', color: '#FFB300' },
+  { name: 'Check', color: '#FF6F91' },
+  { name: 'Index', color: '#C792EA' },
+  { name: 'Patch', color: '#7FD1AE' },
+  { name: 'Verify', color: '#FF3D00' },
+]
+
+let crew: Agent[] = []
+let timers: number[] = []
+
+function cancelTour(): void {
+  timers.forEach((t) => clearTimeout(t))
+  timers = []
+  crew.forEach((a) => { a.show(false); a.load(null) })
+}
+
+const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms))
+
+function wireFor(toolIdent: string, slug: string): SVGPathElement | null {
+  return wires?.querySelector<SVGPathElement>(
+    `.sg-wire[data-tool-id="${toolIdent}"][data-slug="${slug}"]`) ?? null
+}
+
+/**
+ * Land short of the node. The agent's name tag starts ~14px to its right and
+ * runs ~45px, which is exactly where the work label begins — park on the dot
+ * and the tag covers the one thing this view must not hide.
+ */
+const SHORT = 58
+
+function tourTool(tool: string): void {
+  cancelTour()
+  if (!wires || isStill()) return
+  const id = toolId(tool)
+  const colour = colourOf(tool)
+  // One agent per wire, all dispatched together. A single agent walking
+  // GitHub's seven destinations in sequence took over two seconds.
+  usedIn(tool).forEach((w, k) => {
+    const path = wireFor(id, w.slug)
+    const ag = crew[k % crew.length]
+    if (!path || !ag) return
+    const len = path.getTotalLength()
+    const a = path.getPointAtLength(0)
+    const mid = path.getPointAtLength(len * 0.55)
+    const b = path.getPointAtLength(len)
+    const t0 = k * 90
+    later(() => {
+      ag.tint(colour); ag.say(null); ag.at(a.x - 10, a.y - 10); ag.show(true); ag.load(tool)
+    }, t0)
+    later(() => ag.at(mid.x - 10, mid.y - 10, 240), t0 + 40)
+    later(() => ag.at(b.x - SHORT, b.y - 11, 300), t0 + 280)
+    // Set the tool down and get out of the way. Seven speech bubbles would
+    // print over the seven labels, and the readout already names them all.
+    later(() => ag.load(null), t0 + 620)
+    later(() => ag.show(false), t0 + 1200)
+  })
+}
+
+function tourWork(slug: string): void {
+  cancelTour()
+  if (!wires || isStill()) return
+  const tools = toolsOf(slug)
+  tools.forEach((tool, k) => {
+    const path = wireFor(toolId(tool), slug)
+    const ag = crew[k % crew.length]
+    if (!path || !ag) return
+    const len = path.getTotalLength()
+    const a = path.getPointAtLength(0)
+    const b = path.getPointAtLength(len)
+    const t0 = k * 80
+    later(() => {
+      ag.tint(colourOf(tool)); ag.say(null); ag.at(a.x - 10, a.y - 10); ag.show(true); ag.load(tool)
+    }, t0)
+    // Stack the landings: several tags on one node makes the label unreadable.
+    later(() => ag.at(b.x - SHORT - (k % crew.length) * 20, b.y - 12 - Math.floor(k / crew.length) * 17, 420),
+      t0 + 120)
+    later(() => ag.load(null), t0 + 700)
+    later(() => ag.show(false), t0 + 1300)
+  })
+}
+
 export function mountSkillGraph(host: ParentNode): void {
   const el = host.querySelector<HTMLElement>('#skillgraph')
   if (!el) return
@@ -233,19 +328,36 @@ export function mountSkillGraph(host: ParentNode): void {
   rails.addEventListener('pointerdown', (e) => pick(e.target))
 
   onSelect(lightWires)
+  onSelect((kind, key) => {
+    if (kind === 'tool') {
+      const tool = TOOLS.find((t) => toolId(t) === key)
+      if (tool) tourTool(tool)
+    } else {
+      tourWork(key)
+    }
+  })
 
   /* The wires are decoration: above the breakpoint only, and torn down rather
      than hidden, so a phone never carries 41 paths it cannot use. */
   const wide = matchMedia(WIDE)
-  const sync = () => { if (wide.matches) buildWires(); else teardownWires() }
+  const sync = () => {
+    if (wide.matches) {
+      buildWires()
+      if (!crew.length) crew = createAgents(rails, CREW)
+    } else {
+      cancelTour()
+      teardownWires()
+    }
+  }
   sync()
   wide.addEventListener('change', () => { sync(); if (wide.matches) drawIn(0) })
 
   const ro = new ResizeObserver(() => drawWires())
   ro.observe(rails)
 
-  // A reduced-motion switch mid-session must leave the wires drawn, not half-drawn.
-  onStillChange(() => drawWires())
+  // A reduced-motion switch mid-session must leave the wires drawn, not
+  // half-drawn, and must not leave agents hanging in the air.
+  onStillChange(() => { cancelTour(); drawWires() })
 
   const first = WORK[0]
   if (first) selectWork(first.slug)
