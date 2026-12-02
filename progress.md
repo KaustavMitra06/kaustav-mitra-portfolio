@@ -1,10 +1,12 @@
 # Portfolio v3 — progress
 
 Running ledger for the static rebuild at `Portfolio/site`.
-Supersedes the decoder flythrough (`Portfolio/decoder`), which is still what is
-live at decoder-one-dun.vercel.app.
+Supersedes the decoder flythrough (`Portfolio/decoder`).
 
-**Last updated:** 2026-12-01 — Section 04 rebuilt as a wired tool graph
+- **Live:** https://kaustavmitra.vercel.app
+- **Source:** https://github.com/KaustavMitra06/kaustav-mitra-portfolio
+
+**Last updated:** 2026-12-02 — merged to `master`, published, deployed
 
 ---
 

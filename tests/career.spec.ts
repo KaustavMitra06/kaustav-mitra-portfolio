@@ -35,7 +35,12 @@ test('five terms, 28 courses, no invented titles', () => {
   }
 })
 
-test('leadership includes the nine seasons in goal', () => {
+test('leadership includes the nine seasons in goal, and names both clubs', () => {
   expect(LEADERSHIP).toHaveLength(3)
   expect(JSON.stringify(LEADERSHIP)).toMatch(/Goalkeeper/)
+  // "Club Soccer" was a placeholder standing in for the real clubs. Both are
+  // named now, and nothing here may quietly go back to a generic label.
+  const goal = LEADERSHIP.find((l) => l.role.includes('Goalkeeper'))!
+  expect(goal.org).toBe('Lake Washington Premiere FC · CrossFire')
+  expect(JSON.stringify(LEADERSHIP)).not.toMatch(/Club Soccer/)
 })

@@ -129,9 +129,15 @@ export const TERMS: Term[] = [
   },
 ]
 
-/** Nine seasons in goal is not new — the hero has always said it. */
+/**
+ * Nine seasons in goal is not new — the hero has always said it.
+ *
+ * Both clubs are named rather than split into two rows, because the nine
+ * seasons and the captaincy span them and nothing on record says which club
+ * he captained. Splitting the row would force that detail to be invented.
+ */
 export const LEADERSHIP: { org: string; role: string }[] = [
   { org: 'American Red Cross', role: 'NW Youth Council Vice Chair' },
   { org: 'American Red Cross Club', role: 'President' },
-  { org: 'Club Soccer', role: 'Goalkeeper · Captain, nine seasons' },
+  { org: 'Lake Washington Premiere FC · CrossFire', role: 'Goalkeeper · Captain, nine seasons' },
 ]
