@@ -257,8 +257,16 @@ test.describe('the crew', () => {
 test.describe('review fixes', () => {
   test('clicking a work node actually takes the reader to section 01', async ({ page }) => {
     await page.goto('/#skills')
-    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
-    await page.locator('.sg-node[data-slug="maze"]').click()
+    // Scroll to the node and click it, which is what a reader does. This used
+    // to wait on `.sg-side.is-in` nth(1) first — the work rail revealing
+    // itself — which is a different feature with its own test ("the crew does
+    // not run a tour off screen at page load"), and on a phone that rail sits
+    // ~1600px below the band's top, so whether it had self-revealed by now
+    // depended on how far the smooth scroll had got. Measured 2 timeouts in 3
+    // runs, while the navigation under test worked 3 times out of 3.
+    const node = page.locator('.sg-node[data-slug="maze"]')
+    await node.scrollIntoViewIfNeeded()
+    await node.click()
     await expect(page.locator('#ex-title')).toHaveText('Maze Engine')
     // ~3300px of smooth scrolling does not finish in 900ms, and a loose window
     // can be satisfied mid-flight — wait for the position to actually settle.

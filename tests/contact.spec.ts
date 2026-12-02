@@ -309,29 +309,47 @@ test('no band lede ends on an orphaned word', async ({ page }) => {
   expect(worst.ratio, `last line of #${worst.id} is a stub`).toBeGreaterThan(0.25)
 })
 
-// He reported the portrait "formatted" badly on his phone. The mobile frame
-// was 4:3 against a 2:3 photograph, so `cover` showed only half the image
-// height — an extreme close-up with his hair cut off the top and his jaw off
-// the bottom. The frame has to stay close enough to the source ratio that
-// the whole head survives.
-test('the mobile portrait shows most of the photograph, not half of it', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'the one-column portrait only exists below 760px')
-  await page.goto('/#contact')
-  // naturalWidth is 0 until the (lazy) image has actually decoded.
+// He reported the portrait looking bad on a phone, twice. The first cause
+// was a 4:3 frame over a 2:3 photograph, which showed half the image and cut
+// his hair off the top. The second was the opposite: tall enough to show the
+// whole head, but 416px of a 667px iPhone SE screen, so the address was
+// pushed below the fold.
+//
+// So there are two requirements, and the earlier "shows >80% of the image"
+// proxy captured neither honestly. These assert them directly.
+const HEAD_TOP = 0.10   // top of his hair, as a fraction of the source image
+const HEAD_BOTTOM = 0.62 // his chin
+
+async function portraitWindow(page: import('@playwright/test').Page) {
   await page.waitForFunction(
     () => (document.querySelector('.cc-portrait img') as HTMLImageElement)?.naturalWidth > 0,
   )
-  const shown = await page.evaluate(() => {
+  return page.evaluate(() => {
     const f = document.querySelector('.cc-portrait')!.getBoundingClientRect()
     const img = document.querySelector<HTMLImageElement>('.cc-portrait img')!
-    // `cover` scales to fill the width here, so the visible slice of the
-    // source is the frame's height over the scaled image's height.
+    const cs = getComputedStyle(img)
     const scaledH = (img.naturalHeight / img.naturalWidth) * f.width
-    return f.height / scaledH
+    const yPct = parseFloat(cs.objectPosition.split(' ')[1]!) / 100
+    const offset = (scaledH - f.height) * yPct
+    return { top: offset / scaledH, bottom: (offset + f.height) / scaledH,
+             frameH: f.height, vh: window.innerHeight }
   })
-  expect(shown, 'fraction of the portrait actually visible').toBeGreaterThan(0.8)
+}
+
+test('the phone portrait shows his whole head', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the one-column portrait only exists below 760px')
+  await page.goto('/#contact')
+  const w = await portraitWindow(page)
+  expect(w.top, 'top of the crop is below his hairline').toBeLessThan(HEAD_TOP)
+  expect(w.bottom, 'bottom of the crop is above his chin').toBeGreaterThan(HEAD_BOTTOM)
 })
 
+test('the phone portrait does not eat the screen', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the one-column portrait only exists below 760px')
+  await page.goto('/#contact')
+  const w = await portraitWindow(page)
+  expect(w.frameH / w.vh, 'share of the viewport the portrait takes').toBeLessThan(0.5)
+})
 // The zone label used to be the literal string "ET" concatenated in markup,
 // in a file whose docblock says nothing in it is a fact. Moving him to
 // Pacific would have left the card reading "Woodinville · 05:42 ET".

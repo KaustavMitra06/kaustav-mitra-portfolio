@@ -340,6 +340,19 @@ a { color: inherit; }
 /* The topbar is sticky and wraps to two rows on narrow screens, so anchor
    scrolling has to clear its measured height or it eats the band index. */
 section.band { scroll-margin-top: var(--topbar-h); }
+/* The crew park their agents at `host.width + 50` on the way in and out, so
+   mid-flight they sit outside the band and widen the document — 83px at
+   section 01 on a 375px phone. `clip` rather than `hidden`: it suppresses the
+   overflow without making a band a scroll container, so anchor scrolling and
+   the scroll-margin above keep working, and sticky children are unaffected.
+
+   BOTH axes, not `overflow-x: clip` alone: when one axis is clip and the
+   other is visible, the visible one computes to `auto`, which makes every
+   band a vertical scroll container. That silently broke the
+   IntersectionObserver that reveals section 04's rails — the band became the
+   observer's clip chain, `.sg-side-work` never registered as visible, and it
+   never got `is-in`. Caught by bisecting one CSS line against the suite. */
+section.band { overflow: clip; }
 
 .band { padding: clamp(68px, 9vw, 132px) var(--gutter); max-width: 1340px; margin: 0 auto; }
 .band + .band { border-top: 1px solid var(--line); }
@@ -917,7 +930,16 @@ section.band { scroll-margin-top: var(--topbar-h); }
 .sg-where { display: none; }
 
 @media (max-width: 820px) {
-  .sg-rails { grid-template-columns: 1fr; gap: 34px; }
+  /* minmax(0, 1fr), not 1fr. `1fr` is `minmax(auto, 1fr)`, and that `auto`
+     floor is the content's min-content width — which here was 412px, so the
+     single track rendered 412 wide inside a 335px rail on a 375px phone.
+     Everything inside inherited that phantom width, the document grew past
+     the viewport, and every fixed full-bleed element (.grain, .topbar) then
+     laid out at the inflated width, shifting the whole page. Removing the
+     floor lets the track be the width it is actually given. */
+  .sg-rails { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  .sg-side, .sg-tools, .sg-tool-item { min-width: 0; }
+  .sg-where { overflow-wrap: anywhere; }
   /* Stacked, the rail edge means nothing — read it left to right instead.
      NOT row-reverse: in a reversed row `flex-start` is the RIGHT edge, which
      pushed every tool name flush against the screen and ran the longer ones
@@ -1082,8 +1104,19 @@ section.band { scroll-margin-top: var(--topbar-h); }
      an extreme close-up with his hair cut off the top and his jaw off the
      bottom. 4:5 keeps about 83% of it, which is the whole head with room to
      spare, and still leaves the address above the fold. */
-  .cc-portrait { aspect-ratio: 4 / 5; border-right: 0; border-bottom: 1px solid var(--line); }
-  .cc-portrait img { object-position: 50% 22%; }
+  /* Height, not a ratio. A ratio ties the frame to the column width, and on a
+     375px phone 4:5 came out 416px tall — 62% of an iPhone SE screen, with
+     the address pushed under the fold. 300px fits his whole head (the head
+     spans 265px of the scaled image) and leaves the address visible. */
+  .cc-portrait {
+    aspect-ratio: auto; height: clamp(280px, 44vh, 340px);
+    border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  /* Solved, not nudged. At this height the head occupies 275px of the scaled
+     image on a Pixel 5 and 261px on an SE, which bounds the offset to
+     [0.040, 0.253] and [0.086, 0.240] respectively. 16% is the midpoint of
+     the overlap, so his hairline and his chin both clear the frame on each. */
+  .cc-portrait img { object-position: 50% 16%; }
   .cc-facts { grid-template-columns: 1fr 1fr; }
 }
 

@@ -522,3 +522,29 @@ test('a nav click never parks a band heading under the sticky bar', async ({ pag
     expect(gap, `${id} heading is under the topbar`).toBeGreaterThanOrEqual(0)
   }
 })
+
+// The long-standing sideways scroll. The crew park their agents at
+// `host.width + 50` while flying in and out, which widens the document — and
+// a wider document makes every fixed, full-bleed element (.grain, .topbar)
+// render at that inflated width, so the whole page sits shifted with a dead
+// band down the right. Reported on an iPhone SE, where it was 57px.
+//
+// Sampled repeatedly, not once: the existing check in this file looks at a
+// fixed 2200ms and misses the 2.1-2.9s peak when the agents retreat.
+test('the page never scrolls sideways, at any point in the animation', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('/')
+  const worst: { band: string; over: number }[] = []
+  for (const id of ['work', 'experience', 'education', 'skills', 'contact']) {
+    await page.evaluate((i) => document.getElementById(i)!.scrollIntoView({ block: 'center' }), id)
+    let over = 0
+    for (let i = 0; i < 24; i++) {
+      await page.waitForTimeout(160)
+      over = Math.max(over, await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ))
+    }
+    if (over > 0) worst.push({ band: id, over })
+  }
+  expect(worst, 'bands that widened the document').toEqual([])
+})
