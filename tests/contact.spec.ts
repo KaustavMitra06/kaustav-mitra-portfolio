@@ -8,7 +8,7 @@ test('the card has a portrait on disk and the facts it prints', () => {
   expect(ME.portrait).toBe('kaustav.jpg')
   expect(existsSync('public/' + ME.portrait)).toBe(true)
   expect(ME.status).toEqual({ open: true, from: 'Summer 2027' })
-  expect(ME.timezone).toBe('America/Los_Angeles')
+  expect(ME.timezone).toBe('America/New_York')
   expect(ME.graduating).toBe('May 2028')
   expect(ME.seeking).toEqual([
     'Machine learning', 'Software engineering', 'Perception', 'Applied research', 'Full-stack',
@@ -61,10 +61,10 @@ test('a portrait that never loads does not collapse the card', async ({ page }) 
   await expect(page.locator('.cc-portrait img')).toHaveAttribute('alt', /Kaustav/)
 })
 
-test('the local time reads in his timezone', async ({ page }) => {
+test('the clock fact prints a real time and its zone', async ({ page }) => {
   await page.goto('/#contact')
-  await expect(page.locator('.cc-fact', { hasText: 'Local time' }))
-    .toContainText(/\d{2}:\d{2} P[SD]T/)
+  await expect(page.locator('.cc-fact', { hasText: 'His time now' }))
+    .toContainText(/\d{2}:\d{2} E[SD]T/)
 })
 
 test('the copy button puts the address on the clipboard', async ({ page, context }) => {
@@ -168,10 +168,10 @@ test('switching on reduced motion mid-assembly leaves nothing hanging', async ({
 // Review finding 8: the old assertion matched /\d{2}:\d{2} ET/, which a clock
 // printing UTC — or the test machine's own time — would satisfy.
 test('the clock reads in his timezone, not the machine it runs on', () => {
-  // 16:00 UTC on 1 July is 09:00 in Woodinville (PDT, UTC-7).
-  expect(localTime(ME.timezone, new Date('2026-07-01T16:00:00Z'))).toBe('09:00')
-  // 16:00 UTC on 1 January is 08:00 (PST, UTC-8). Same call, no DST branch.
-  expect(localTime(ME.timezone, new Date('2026-01-01T16:00:00Z'))).toBe('08:00')
+  // 16:00 UTC on 1 July is 12:00 at Cornell (EDT, UTC-4).
+  expect(localTime(ME.timezone, new Date('2026-07-01T16:00:00Z'))).toBe('12:00')
+  // 16:00 UTC on 1 January is 11:00 (EST, UTC-5). Same call, no DST branch.
+  expect(localTime(ME.timezone, new Date('2026-01-01T16:00:00Z'))).toBe('11:00')
 })
 
 // Review finding 1: the spec's one anti-goal is "anything that delays the
@@ -341,9 +341,22 @@ test('the zone label is derived from the timezone, never typed', () => {
   expect(zoneLabel('America/New_York', new Date('2026-01-01T16:00:00Z'))).toBe('EST')
 })
 
-test('the clock and the stated location agree on a timezone', async ({ page }) => {
+// Home and clock are deliberately different: he is from Woodinville and at
+// Cornell during term, so the useful hour to reach him is Eastern. The labels
+// have to carry that, or "Based in Woodinville, Washington · Local time 03:29
+// EST" reads as a contradiction.
+test('home and the clock are labelled so they cannot read as a contradiction', async ({ page }) => {
   await page.goto('/#contact')
   const text = await page.locator('#contact-card').innerText()
   expect(text).toContain(ME.location)
   expect(text).toContain(zoneLabel(ME.timezone))
+  // The place label must not claim the clock belongs to it.
+  // Scoped to the facts grid: .cc-fact-k is also the "Looking for" heading.
+  const labels = await page.locator('.cc-facts .cc-fact-k').allTextContents()
+  expect(labels.map((l) => l.toLowerCase())).toEqual(['home', 'his time now', 'graduating'])
+})
+
+test('the clock is Eastern even though home is Pacific', () => {
+  expect(ME.location).toContain('Woodinville')
+  expect(ME.timezone).toBe('America/New_York')
 })

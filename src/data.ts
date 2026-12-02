@@ -26,8 +26,13 @@ export const ME = {
   portrait: 'kaustav.jpg',
   status: { open: true, from: 'Summer 2027' },
   seeking: ['Machine learning', 'Software engineering', 'Perception', 'Applied research', 'Full-stack'],
-  /** Paired with `location`. Changing one without the other makes the card lie. */
-  timezone: 'America/Los_Angeles',
+  /**
+   * Deliberately NOT `location`'s zone. Woodinville is home; he is at Cornell
+   * during term, so the hour worth showing a recruiter is Eastern. The card
+   * labels the two apart ("Home" against "His time now") rather than calling
+   * one the other's local time, which would read as a contradiction.
+   */
+  timezone: 'America/New_York',
   graduating: 'May 2028',
   /**
    * Annotated, not inferred: `as const` would narrow this to its literal and

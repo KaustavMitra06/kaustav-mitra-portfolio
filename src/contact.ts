@@ -93,8 +93,8 @@ export function contactMarkup(): string {
         </div>
 
         <div class="cc-facts">
-          ${fact('Based in', ME.location)}
-          ${fact('Local time', `${localTime(ME.timezone)} ${zoneLabel(ME.timezone)}`, 'cc-clock')}
+          ${fact('Home', ME.location)}
+          ${fact('His time now', `${localTime(ME.timezone)} ${zoneLabel(ME.timezone)}`, 'cc-clock')}
           ${fact('Graduating', ME.graduating)}
         </div>
 
