@@ -17,7 +17,9 @@
 - British spelling, third person.
 - **Nothing on the card may be a fact he did not state.** Every value traces to `ME` or `career.ts`.
 - **"Replies within" is cut** — he never said it.
-- **The résumé button renders only when `ME.resume` is set.** It is unset; there is no PDF.
+- **The résumé button renders only when `ME.resume` is set.** It is set, to
+  `/kaustav-mitra-resume.pdf`, and that file ships in `public/`. Clearing the field must
+  remove the button and change nothing else.
 - **The email is in the DOM and clickable from the first frame.** The crew animates the reveal of present content, never gates it.
 - `prefers-reduced-motion`: the card renders assembled, zero agents. `assemble()` already does this via `isStill()`.
 - Touch targets ≥44px — the branch already tests this on the mobile project.
@@ -30,7 +32,7 @@ Five failure modes the spec implies that no happy path exercises.
 2. **The portrait 404s or is slow** — expected: the card keeps its shape rather than collapsing, and a screen reader still gets a name. — Task 2.
 3. **Reduced motion switched on mid-assembly** — expected: no agent left on screen, card complete. — Task 4.
 4. **Tap on a touch viewport** — the copy button and the CTA row must work by tap, not hover, and stay ≥44px. This branch has already shipped a touch bug once. — Task 3 and Task 2.
-5. **`ME.resume` later gets a value** — expected: the button appears and points at it, with no other change. The forward path has to be proven now or it will rot. — Task 2.
+5. **The résumé button points at a file that is not there** — a 404 on the one artefact a recruiter downloads is worse than no button. Expected: the href matches `ME.resume`, that path exists in `public/`, and the built site serves it. — Task 1 (on disk) and Task 2 (in the DOM, and served).
 
 ---
 
@@ -43,14 +45,16 @@ Five failure modes the spec implies that no happy path exercises.
 | `src/sections.ts` | Section 05's body becomes `contactMarkup()`; `mountContact()` joins `mountSections`. |
 | `src/styles.css` | Card styles; the old `.contact-grid` / `.contact-card` rules go. |
 | `public/kaustav.jpg` | **new.** The graded portrait, 720×1080. |
+| `public/kaustav-mitra-resume.pdf` | **new.** The one-page résumé he supplied, copied verbatim. |
 | `tests/contact.spec.ts` | **new.** Content integrity, the copy button, reduced motion, touch. |
 
 ---
 
-## Task 1: The portrait and the facts
+## Task 1: The portrait, the résumé and the facts
 
 **Files:**
 - Create: `public/kaustav.jpg`
+- Create: `public/kaustav-mitra-resume.pdf`
 - Modify: `src/data.ts` (`ME`)
 - Test: `tests/contact.spec.ts`
 
@@ -66,17 +70,18 @@ export const ME = {
   seeking: ['Machine learning', 'Perception', 'Applied research', 'Full-stack'],
   timezone: 'America/New_York',
   graduating: 'May 2028',
-  resume: undefined as string | undefined,
+  resume: '/kaustav-mitra-resume.pdf' as string | undefined,
 } as const
 ```
 
-`as const` on the existing object makes `resume` read as `undefined`; declare it with the
-explicit `string | undefined` annotation above so Task 2 can type a conditional render.
+The explicit `string | undefined` annotation is what lets Task 2 type a conditional
+render; without it `as const` narrows `resume` to its literal and the `undefined` branch
+becomes unreachable code that `tsc` flags.
 
 - [ ] **Step 1: Write the failing test** in `tests/contact.spec.ts`
 
 ```ts
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { ME } from '../src/data'
 
@@ -89,8 +94,11 @@ test('the card has a portrait on disk and the facts it prints', () => {
   expect(ME.seeking).toEqual(['Machine learning', 'Perception', 'Applied research', 'Full-stack'])
 })
 
-test('no résumé is claimed, because there is no PDF', () => {
-  expect(ME.resume).toBeUndefined()
+// Review Focus 5
+test('the résumé it links to is a PDF that exists', () => {
+  expect(ME.resume).toBe('/kaustav-mitra-resume.pdf')
+  expect(existsSync('public' + ME.resume)).toBe(true)
+  expect(readFileSync('public' + ME.resume).subarray(0, 5).toString()).toBe('%PDF-')
 })
 ```
 
@@ -110,18 +118,23 @@ lift blacks so the minimum is 9. Save at quality 90. A ready copy is in this ses
 scratchpad at `faces/km-final.jpg`; regenerating it from the source with these numbers
 gives the same file.
 
-- [ ] **Step 4: Add the fields to `ME`**
+- [ ] **Step 4: Copy the résumé into `public/`**
 
-- [ ] **Step 5: Run the tests and the typecheck**
+Copy `../Resume/Kaustav_Mitra_AI_ML_Portfolio_Resume.pdf` (the one-pager, 81 KB) to
+`public/kaustav-mitra-resume.pdf`. Byte-for-byte; the PDF is his, and nothing rewrites it.
+
+- [ ] **Step 5: Add the fields to `ME`**
+
+- [ ] **Step 6: Run the tests and the typecheck**
 
 Run: `npx playwright test tests/contact.spec.ts --project=desktop && npm run build`
 Expected: 2 passed; `tsc --noEmit` clean.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
-git add public/kaustav.jpg src/data.ts tests/contact.spec.ts
-git commit -m "feat: the portrait, and the facts the contact card prints"
+git add public/kaustav.jpg public/kaustav-mitra-resume.pdf src/data.ts tests/contact.spec.ts
+git commit -m "feat: the portrait, the resume and the facts the contact card prints"
 ```
 
 ---
@@ -167,21 +180,17 @@ test('the card prints only facts he actually stated', async ({ page }) => {
   expect(text).toContain('May 2028')
   expect(text).toMatch(/Summer 2027/)
   expect(text.toLowerCase()).not.toContain('replies within')   // never said it
-  expect(text.toLowerCase()).not.toContain('résumé')           // no PDF exists
-  await expect(page.locator('.cc-ctas a')).toHaveCount(3)      // email, github, linkedin
+  await expect(page.locator('.cc-ctas a')).toHaveCount(4)      // email, resume, github, linkedin
 })
 
 // Review Focus 5
-test('the résumé button appears the moment a PDF exists', async ({ page }) => {
+test('the résumé button points at a file the site actually serves', async ({ page, request }) => {
   await page.goto('/#contact')
-  await expect(page.locator('.cc-ctas [data-cta="resume"]')).toHaveCount(0)
-  const href = await page.evaluate(() => {
-    const row = document.querySelector('.cc-ctas')!
-    const a = document.createElement('a')
-    a.dataset.cta = 'resume'; a.href = '/kaustav-mitra.pdf'; row.appendChild(a)
-    return document.querySelector<HTMLAnchorElement>('.cc-ctas [data-cta="resume"]')!.getAttribute('href')
-  })
-  expect(href).toBe('/kaustav-mitra.pdf')
+  const btn = page.locator('.cc-ctas [data-cta="resume"]')
+  await expect(btn).toHaveAttribute('href', '/kaustav-mitra-resume.pdf')
+  const res = await request.get('/kaustav-mitra-resume.pdf')
+  expect(res.status()).toBe(200)
+  expect(res.headers()['content-type']).toContain('pdf')
 })
 
 // Review Focus 2
@@ -206,8 +215,8 @@ Expected: FAIL — `#contact-card` does not exist.
 
 - [ ] **Step 3: Implement `contactMarkup()` and `mountContact()` in `src/contact.ts`**
 
-The CTA row renders email, GitHub and LinkedIn always, and a fourth `<a data-cta="resume">`
-only when `ME.resume` is set. The local time is computed with
+The CTA row renders email, GitHub and LinkedIn always, and an `<a data-cta="resume">`
+second in the row, only when `ME.resume` is set. The local time is computed with
 `Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: ME.timezone })`
 and refreshed on an interval; no date library.
 
@@ -395,8 +404,7 @@ git add src/contact.ts tests/contact.spec.ts
 git commit -m "feat: the crew assembles the contact card"
 ```
 
-Add section 05 to the commit table and the open list (the résumé PDF is still missing, and
-is now the last thing standing between this card and being complete). Commit as
+Add section 05 to the commit table and the open list. Commit as
 `docs: record the section 05 rebuild`.
 
 ---
@@ -417,7 +425,8 @@ seven target selectors are named in Task 2 and reused verbatim in Task 4.
 signatures, with no function bodies transcribed.
 
 **Review Focus coverage.** 1 → Task 3. 2 → Task 2. 3 → Task 4. 4 → Task 3 (tap, 44px).
-5 → Task 2. All five have a named test.
+5 → Task 1 (on disk, and a real PDF) and Task 2 (the href, and a 200 from the server).
+All five have a named test.
 
 **One gap found and closed while reviewing:** the first draft had Task 4 assert the email
 only after the assembly finished, which would have passed even if the crew gated it. It now

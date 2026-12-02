@@ -37,7 +37,8 @@ showcase skills in frontend."* Chosen shape: **A + D, built by the agents.**
 - **Anything that delays the email.** If the crew's animation stands between a visitor and
   the address, the section has failed at the only job it has.
 - **A claim he did not make.** See Content integrity.
-- **A dead "Résumé" button.** Better absent than present and broken.
+- **A dead "Résumé" button.** Better absent than present and broken. *(2026-12-02: he
+  supplied a PDF, so the button is live. The rule stands — it renders off `ME.resume`.)*
 
 ## Constraints
 
@@ -63,13 +64,26 @@ Same rule as section 04: nothing on the card may be invented.
 | May 2028 · Cornell | `EDUCATION` in `career.ts` |
 | Local time | derived from `America/New_York` at runtime |
 | Email, GitHub, LinkedIn | `ME` |
+| Résumé | the PDF he supplied, shipped in `public/` |
 
-**Two things are NOT sourced and must be settled before build:**
+**One thing is NOT sourced and is cut:**
 
 - **"Replies within — a day, usually."** I wrote that for the prototype and he never said
-  it. It is a promise to a stranger. **Default: cut it.** Keep only if he confirms.
-- **The résumé.** There is no PDF. **Default: no button.** The slot stays in the layout so
-  it costs one line to add when a PDF exists.
+  it. It is a promise to a stranger. **Cut.** Keep only if he confirms.
+
+**The résumé — settled 2026-12-02.** He attached two: a one-page
+`Kaustav_Mitra_AI_ML_Portfolio_Resume.pdf` (81 KB) and a two-page
+`Kaustav_Mitra_Comprehensive_Portfolio_Resume.pdf` (87 KB). **The one-pager ships**, as
+`public/kaustav-mitra-resume.pdf`. My call, for the reason the whole section exists: a
+recruiter who clicks this is scanning, and the site already *is* the comprehensive
+version — the two-pager would be the same content twice, once worse. Easy to swap: it is
+one string in `ME`.
+
+Nothing on the card is read off the PDF; it is a download, not a source. The one fact
+worth noting is that its contents and the card's agree — Cornell, May 2028,
+`km992@cornell.edu` — and that it also carries his home address (Woodinville, WA) and
+phone number, which the card does not and will not. That is his to decide, and it is in
+the hand-over notes.
 
 ## Approaches
 
@@ -107,7 +121,7 @@ left a dead gap above the buttons.
  │               │ LOOKING FOR                                  │
  │  Ithaca, NY   │ [machine learning][perception][applied…]     │
  │               │ ──────────────────────────────────────────── │
- │               │ [Email him]  [GitHub]  [LinkedIn]            │
+ │               │ [Email him] [Résumé] [GitHub] [LinkedIn]     │
  └───────────────┴──────────────────────────────────────────────┘
  Kaustav Mitra · Ithaca, New York
  Built from black by seven agents. No tracking, no cookies…
@@ -165,11 +179,12 @@ seeking: ['Machine learning', 'Perception', 'Applied research', 'Full-stack']
 timezone: 'America/New_York'
 graduating: 'May 2028'
 portrait: '/kaustav.jpg'
+resume: '/kaustav-mitra-resume.pdf'
 ```
 
-`resume?: string` is defined but left unset until a PDF exists; the button renders only
-when it is set — the same "render only what exists" rule `explorer.ts` already uses for
-project links.
+`resume` is a `string | undefined`, and the button renders only when it is set — the same
+"render only what exists" rule `explorer.ts` already uses for project links. It is set
+now; clearing it removes the button and nothing else.
 
 ## What's left to the builder
 
@@ -179,5 +194,5 @@ project links.
 - Exact focus-visible treatment on the copy button, matching the existing `.btn` pattern.
 - Tests, in the style the branch now uses: the email is present and correct before any
   animation runs; the copy button writes the address; reduced motion yields a complete card
-  and zero live agents; nothing claims a résumé that does not exist; and the card states no
-  fact that is not in `ME` or `career.ts`.
+  and zero live agents; the résumé button points at a file that is actually on disk; and
+  the card states no fact that is not in `ME` or `career.ts`.
