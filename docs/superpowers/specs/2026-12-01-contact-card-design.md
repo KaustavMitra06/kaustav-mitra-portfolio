@@ -59,6 +59,7 @@ Same rule as section 04: nothing on the card may be invented.
 |---|---|
 | Open · Summer 2027 | existing section 05 lede |
 | Machine learning · perception · applied research | same lede |
+| Software engineering | he asked for it by name; also his résumé's own headline |
 | Full-stack | `career.ts:62` |
 | Ithaca, New York | `ME.location` |
 | May 2028 · Cornell | `EDUCATION` in `career.ts` |
@@ -147,9 +148,16 @@ body. The CTA row wraps; touch targets stay ≥44px, which the branch already te
 
 Source: `Face Images/USE THIS ONE.jpg`, 4896×3672 — he is the middle of three.
 
-Crop `(1951, 288) → (3384, 2438)`, which is 2:3, centred on his face with the eyes at 38%
-of the height. That framing excludes both neighbours without any retouching; the earlier
-tight crops cut his hair and pushed him off-centre.
+Crop `(1895, 165) → (3533, 2622)`, 2:3, **with his nose on the frame's centre line** — his
+own reference point, and the right one: his head is turned, so centring the hair mass or
+the glasses still read as off-centre. Measured, not estimated: the nose sat at 45% of the
+width and the crop moved 82px left to bring it to 50%.
+
+Revised twice. The first crop `(1951, 288) → (3384, 2438)` clipped the top of his hair and
+left him reading left-of-centre. The claim in the first draft that the framing "excludes
+both neighbours" was **wrong** — the person on his left is in every crop wide enough to
+hold his head. She appears only as unlit hair at the right edge, with no face, which the
+vignette carries.
 
 **In colour, at his request** — saturation 0.90, +12% contrast, −2% brightness, a slight
 green pull-back and blue lift to neutralise the yellow room light, a strong elliptical
@@ -175,7 +183,7 @@ faked. Recentring solved it.
 
 ```ts
 status: { open: true, from: 'Summer 2027' }
-seeking: ['Machine learning', 'Perception', 'Applied research', 'Full-stack']
+seeking: ['Machine learning', 'Software engineering', 'Perception', 'Applied research', 'Full-stack']
 timezone: 'America/New_York'
 graduating: 'May 2028'
 portrait: '/kaustav.jpg'

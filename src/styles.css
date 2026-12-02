@@ -344,6 +344,11 @@ section.band { scroll-margin-top: var(--topbar-h); }
 .band { padding: clamp(68px, 9vw, 132px) var(--gutter); max-width: 1340px; margin: 0 auto; }
 .band + .band { border-top: 1px solid var(--line); }
 .band-head { max-width: var(--measure); margin-bottom: clamp(28px, 4vw, 52px); }
+/* Every lede is two or three lines, and at this measure each one was dropping
+   its last word onto a line of its own — section 01 ended on "one." at under
+   5% of a line width. `balance` evens the lines instead; `pretty` is the
+   fallback where it is unsupported, which still refuses the orphan. */
+.band-lede { text-wrap: pretty; text-wrap: balance; }
 .band-index {
   display: flex; align-items: center; gap: 14px; margin-bottom: 12px;
   font-family: var(--mono); font-size: 12px; letter-spacing: .18em;

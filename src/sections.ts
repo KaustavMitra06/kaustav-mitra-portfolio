@@ -52,7 +52,7 @@ export function sectionsMarkup(): string {
         ${contactMarkup()}
         <footer class="footer">
           <p>${ME.name} · ${ME.location}</p>
-          <p class="footer-note">Built from black by seven agents. No tracking, no cookies, no three-dimensional anything.</p>
+          <p class="footer-note">Built from black by seven agents, at the hour the first tile up there is named after. No tracking, no cookies, no analytics — he has no idea you are here, which is exactly why the email is so large.</p>
         </footer>
       </div>
     </section>`,

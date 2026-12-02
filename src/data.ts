@@ -25,7 +25,7 @@ export const ME = {
    */
   portrait: 'kaustav.jpg',
   status: { open: true, from: 'Summer 2027' },
-  seeking: ['Machine learning', 'Perception', 'Applied research', 'Full-stack'],
+  seeking: ['Machine learning', 'Software engineering', 'Perception', 'Applied research', 'Full-stack'],
   timezone: 'America/New_York',
   graduating: 'May 2028',
   /**

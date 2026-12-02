@@ -10,7 +10,9 @@ test('the card has a portrait on disk and the facts it prints', () => {
   expect(ME.status).toEqual({ open: true, from: 'Summer 2027' })
   expect(ME.timezone).toBe('America/New_York')
   expect(ME.graduating).toBe('May 2028')
-  expect(ME.seeking).toEqual(['Machine learning', 'Perception', 'Applied research', 'Full-stack'])
+  expect(ME.seeking).toEqual([
+    'Machine learning', 'Software engineering', 'Perception', 'Applied research', 'Full-stack',
+  ])
 })
 
 // Review Focus 5
@@ -105,7 +107,12 @@ test('copy works by tap, and the controls are big enough for a thumb', async ({ 
 
 test('the crew assembles the card on reveal', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => document.getElementById('contact')!.scrollIntoView())
+  // The card, not the band: on a phone the card is taller than the viewport,
+  // so parking the band's header at the top never brings enough of the card
+  // into view to trigger anything. A reader scrolls to the card.
+  await page.evaluate(
+    () => document.getElementById('contact-card')!.scrollIntoView({ block: 'center' }),
+  )
   let seen = 0
   for (let i = 0; i < 25; i++) {
     await page.waitForTimeout(100)
@@ -246,4 +253,57 @@ test('the body fills the card rather than leaving a dead band under it', async (
     return Math.round(card.bottom - ctas.bottom)
   })
   expect(gap, 'empty card below the CTA row').toBeLessThan(44)
+})
+
+// He reported never seeing the card get built. onFirstVisible watched the
+// whole band — header, card and footer — so 20% of the band was satisfied by
+// the header alone: measured, the crew fired at scrollY 5100 with the card
+// 13% on screen and had finished by the time it was fully in view. Same
+// family as section 04's "toured off screen at page load".
+test('the crew waits until the card is actually on screen', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForTimeout(1200)
+  let firedAt: number | null = null
+  for (let y = 3000; y < 9000 && firedAt === null; y += 150) {
+    await page.evaluate((v) => window.scrollTo(0, v), y)
+    await page.waitForTimeout(90)
+    firedAt = await page.evaluate(() => {
+      if (!document.querySelector('#contact .agent')) return null
+      const r = document.querySelector('#contact-card')!.getBoundingClientRect()
+      const seen = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0))
+      return seen / r.height
+    })
+  }
+  expect(firedAt, 'the crew never ran').not.toBeNull()
+  expect(firedAt!, 'the card must be well in view before the crew starts')
+    .toBeGreaterThan(0.5)
+})
+
+// He asked for software engineering to be named explicitly: "say I'm looking
+// for SWE as well". Sourced from him directly, and from his résumé's own
+// headline ("AI / Machine Learning · Software Engineering").
+test('the card says he is looking for software engineering', async ({ page }) => {
+  await page.goto('/#contact')
+  await expect(page.locator('.cc-seeking li', { hasText: 'Software engineering' }))
+    .toHaveCount(1)
+})
+
+// He asked for the lede under "Let's Talk" to stop wrapping badly. The
+// failure it had was an orphan: "…perception and applied / research."
+test('no band lede ends on an orphaned word', async ({ page }) => {
+  await page.goto('/')
+  const worst = await page.evaluate(() => {
+    let out = { id: '', ratio: 1 }
+    for (const p of document.querySelectorAll('.band-lede')) {
+      const r = document.createRange()
+      r.selectNodeContents(p)
+      const lines = [...r.getClientRects()].filter((b) => b.width > 1)
+      if (lines.length < 2) continue
+      const widest = Math.max(...lines.map((l) => l.width))
+      const ratio = lines[lines.length - 1]!.width / widest
+      if (ratio < out.ratio) out = { id: p.closest('section')!.id, ratio }
+    }
+    return out
+  })
+  expect(worst.ratio, `last line of #${worst.id} is a stub`).toBeGreaterThan(0.25)
 })

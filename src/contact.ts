@@ -187,10 +187,13 @@ export function mountContact(root: ParentNode): void {
     return
   }
 
-  // Nothing runs until the band is actually on screen. Section 04's review
-  // caught this exact thing: seven agents and thirty-odd timers firing at
-  // page load, for a section four screens below the fold.
-  onFirstVisible(band, () => assemble(stage, targets, CREW), 0.2)
+  // Watch the CARD, not the band. The band is the header plus the card plus
+  // the footer, so 20% of it was satisfied by the header alone: measured, the
+  // crew fired at scrollY 5100 with the card 13% on screen and had packed up
+  // by the time it was fully in view. Nobody ever saw it get built. 0.55 of
+  // the card is the point where it is unambiguously the thing you are looking
+  // at. Same family as section 04's "toured off screen at page load".
+  onFirstVisible(card, () => assemble(stage, targets, CREW), 0.55)
 
   // assemble() keeps its agents private and returns void, so a mid-flight
   // switch to reduced motion is cleaned up from the host: finish every
