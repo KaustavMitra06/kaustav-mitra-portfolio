@@ -57,3 +57,60 @@ test('GitHub is on every project but is not shown as a chip', async ({ page }) =
   expect(chips).toContain('Vitest')
   expect(chips).not.toContain('GitHub')
 })
+
+test('the graph renders every tool once, with derived counts', async ({ page }) => {
+  await page.goto('/#skills')
+  await expect(page.locator('#skillgraph .sg-tool')).toHaveCount(27)
+  await expect(page.locator('#skillgraph .sg-node')).toHaveCount(7)
+  await expect(page.locator('#tool-github .sg-count')).toHaveText('7')
+})
+
+test('work nodes are real links into the other bands', async ({ page }) => {
+  await page.goto('/#skills')
+  const hrefs = await page.locator('#skillgraph .sg-node').evaluateAll((ns) =>
+    ns.map((n) => n.getAttribute('href')))
+  expect(hrefs).toEqual(['#work/asl', '#work/buzzer', '#work/florasense',
+    '#work/spotify', '#work/autoboat', '#work/maze', '#experience'])
+})
+
+test('keyboard selection works and the readout announces it', async ({ page }) => {
+  await page.goto('/#skills')
+  await page.locator('#tool-python').focus()
+  await expect(page.locator('.sg-readout')).toContainText('Python')
+  await expect(page.locator('.sg-readout')).toContainText('FloraSense')
+  await expect(page.locator('.sg-readout')).toHaveAttribute('aria-live', 'polite')
+})
+
+// Review Focus 1
+test('awkward tool names are addressable and selectable', async ({ page }) => {
+  await page.goto('/#skills')
+  for (const id of ['tool-c', 'tool-c-sharp', 'tool-rag-llms', 'tool-next-js']) {
+    await expect(page.locator('#' + id)).toHaveCount(1)
+  }
+  await page.locator('#tool-c-sharp').focus()
+  await expect(page.locator('.sg-readout')).toContainText('C#')
+  await expect(page.locator('.sg-readout')).toContainText('AutoBoat')
+})
+
+// Review Focus 2 — tap, not hover. This is the bug the branch already shipped once.
+test('tapping a tool selects it, and tapping a node navigates', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'touch-only: this is exactly the bug hover() cannot catch')
+  await page.goto('/#skills')
+  await page.locator('#tool-ocaml').tap()
+  await expect(page.locator('.sg-readout')).toContainText('Maze')
+  await page.locator('#skillgraph .sg-node').nth(5).tap()
+  await expect(page).toHaveURL(/#work\/maze$/)
+  await expect(page.locator('#ex-title')).toHaveText('Maze Engine')
+})
+
+test('below 820px the rails become a stacked list and the wires are gone', async ({ page }) => {
+  await page.setViewportSize({ width: 500, height: 900 })
+  await page.goto('/#skills')
+  await expect(page.locator('#skillgraph .sg-tool')).toHaveCount(27)   // same DOM, rendered once
+  await expect(page.locator('#sg-wires')).toHaveCount(0)
+  // .sg-where is a sibling of the .sg-tool button, not a child: an <a> inside
+  // a <button> is invalid HTML and breaks the keyboard semantics of both.
+  const first = page.locator('#skillgraph .sg-tool-item').first()
+  await expect(first.locator('.sg-where a').first()).toBeVisible()
+  await expect(first.locator('.sg-where a').first()).toHaveAttribute('href', /#work\//)
+})

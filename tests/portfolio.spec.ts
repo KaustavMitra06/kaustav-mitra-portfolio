@@ -120,10 +120,11 @@ test.describe('content', () => {
     const state = await page.evaluate(() => ({
       showcase: document.querySelectorAll('.stageview.is-in, .readout.is-in, .picklist.is-in').length,
       roles: document.querySelectorAll('.row.is-in').length,
-      skills: document.querySelectorAll('.skill-group.is-in').length,
+      // section 04 is the wired graph now: two rails, not four tag panels
+      skills: document.querySelectorAll('.sg-side.is-in').length,
       sideways: document.documentElement.scrollWidth > window.innerWidth + 1,
     }))
-    expect(state).toEqual({ showcase: 3, roles: 2, skills: 4, sideways: false })
+    expect(state).toEqual({ showcase: 3, roles: 2, skills: 2, sideways: false })
   })
 })
 

@@ -1,8 +1,9 @@
-import { ME, SKILLS } from './data'
+import { ME } from './data'
 import { educationMarkup, mountEducation } from './education'
 import { experienceMarkup, mountExperience } from './experience'
 import { explorerMarkup, mountExplorer } from './explorer'
-import { onFirstVisible, revealStagger } from './motion'
+import { onFirstVisible } from './motion'
+import { mountSkillGraph, skillGraphMarkup } from './skillgraph'
 
 /**
  * Everything below the hero. The crew keeps working: they assemble the project
@@ -23,12 +24,6 @@ function section(id: string, index: string, title: string, lede: string, body: s
 }
 
 export function sectionsMarkup(): string {
-  const skills = SKILLS.map((g) => `
-    <div class="skill-group">
-      <h3 class="skill-head">${g.group}</h3>
-      <ul class="tags">${g.items.map((i) => `<li>${i}</li>`).join('')}</ul>
-    </div>`).join('')
-
   return [
     section('work', '01', 'Selected Work',
       'Six projects, described by what they actually do rather than what they were built with. Pick one.',
@@ -43,8 +38,8 @@ export function sectionsMarkup(): string {
       educationMarkup()),
 
     section('skills', '04', 'What He Works With',
-      'Sorted the way he would reach for them, not alphabetically.',
-      `<div class="skills" id="skills-grid">${skills}</div>`),
+      'Twenty-seven tools, each wired to the work that actually used it. Hover one and the crew will show you where it went.',
+      skillGraphMarkup()),
 
     `<section class="band band-contact" id="contact">
       <header class="band-head reveal">
@@ -83,9 +78,5 @@ export function mountSections(root: ParentNode): void {
 
   mountEducation(root)
 
-  const skills = root.querySelector<HTMLElement>('#skills-grid')
-  if (skills) {
-    const groups = [...skills.querySelectorAll<HTMLElement>('.skill-group')]
-    onFirstVisible(skills, () => revealStagger(groups, 90), 0.2)
-  }
+  mountSkillGraph(root)
 }
