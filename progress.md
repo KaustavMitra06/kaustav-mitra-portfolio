@@ -47,6 +47,10 @@ are committed under `docs/superpowers/`.
 | `391aa7e` | the crew works the graph in both directions |
 | `8a78915` | fixes from the whole-branch review — 2 Critical, 6 Important |
 | `7ec78ea` | the reverse tour no longer lands the crew on top of itself |
+| `1397e01` | section 05 — the portrait, the résumé PDF, and the facts the card prints |
+| `bff1546` | section 05 becomes a portrait card led by one email address |
+| `57265fd` | copy the address, with a fallback for no clipboard API |
+| `4eb7b80` | the crew assembles the contact card |
 
 **Verified:** `tsc` clean · Playwright **147 passed / 25 skipped / 0 failed** ·
 build 57.9 kB JS (20.7 kB gzipped).
@@ -85,6 +89,27 @@ index number 21px behind the sticky header.
 
 Course count is **28**, not the 29 the design first claimed — recounted from his
 own list (7+4+5+7+5).
+
+### Section 05: what it is now
+
+Three link cards whose only interaction was a background change, plus a footer —
+the one band the crew never touched, on a page whose whole motif is agents
+building things in front of you, and the band that decides whether anyone
+actually makes contact.
+
+It is now a card: his face (the page had never shown it), the availability claim
+as a live status row rather than grey body text, one large address with a copy
+button, three facts including the clock where he is, the four things he is
+looking for, and four CTAs led by Email and Résumé. Seven agents assemble it on
+reveal — the payoff for the footer's "built from black by seven agents", which
+until now was an unearned claim.
+
+Two rules hold the section together, and both have tests:
+
+- **The address is never gated.** It is in the markup and clickable in the first
+  frame, before any agent arrives and whether or not the crew ever runs.
+- **Nothing on the card is a fact that is not in `ME`.** "Replies within a day"
+  was written for the prototype, he never said it, and it is cut.
 
 ### What the second review caught
 
@@ -142,7 +167,9 @@ Test taps, and test legibility, not just existence.
 - [ ] 9 deferred minors from the review — see the commit message on `e6f03f2` and
       the review notes; none are user-visible defects.
 - [ ] No git remote; **not deployed**. `decoder` is still what is live.
-- [ ] No favicon, no OG image, no résumé PDF.
+- [ ] No favicon, no OG image. (The résumé PDF now ships — `public/kaustav-mitra-resume.pdf`.)
+- [ ] The résumé he supplied carries his home town and phone number; the card
+      does not, but anyone who downloads it gets both. **His call.**
 - [ ] On the reverse tour an agent's chip and its neighbour's name tag still
       graze; tags are readable, one chip is partly covered.
 - [ ] `.sg-note` prepends a derived clause to the copy the design pinned
