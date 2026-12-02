@@ -159,7 +159,8 @@ Test taps, and test legibility, not just existence.
 
 ## Open / not done
 
-- [ ] **Merge the branch** — still unmerged on `experience-education-split`.
+- [x] ~~Merge the branch~~ — merged into `master` 2026-12-02 (fast-forward, 33 commits,
+      193 tests green on the merged result). `experience-education-split` deleted.
 - [ ] **The page still scrolls sideways ~34px on a phone at section 01.** Found by
       the section 05 reviewer, but the cause is an `.explorer` agent's name tag in
       `src/explorer.ts`, not section 05 — whose band now carries `overflow: clip`.
