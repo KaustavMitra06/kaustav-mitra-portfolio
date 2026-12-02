@@ -1,5 +1,5 @@
 import { TARGETS, collectTargets } from './assembly'
-import { localTime } from './clock'
+import { localTime, zoneLabel } from './clock'
 import { assemble, type AgentSpec } from './crew'
 import { ME } from './data'
 import { onFirstVisible, onStillChange } from './motion'
@@ -94,7 +94,7 @@ export function contactMarkup(): string {
 
         <div class="cc-facts">
           ${fact('Based in', ME.location)}
-          ${fact('Local time', `${localTime(ME.timezone)} ET`, 'cc-clock')}
+          ${fact('Local time', `${localTime(ME.timezone)} ${zoneLabel(ME.timezone)}`, 'cc-clock')}
           ${fact('Graduating', ME.graduating)}
         </div>
 
@@ -166,7 +166,11 @@ export function mountContact(root: ParentNode): void {
   // A minute is the smallest unit it prints, so a minute is how often it is
   // worth recomputing; anything faster is work nobody can see.
   const clock = card.querySelector<HTMLElement>('#cc-clock')
-  if (clock) setInterval(() => { clock.textContent = `${localTime(ME.timezone)} ET` }, 60_000)
+  if (clock) {
+    setInterval(() => {
+      clock.textContent = `${localTime(ME.timezone)} ${zoneLabel(ME.timezone)}`
+    }, 60_000)
+  }
 
   const stage = card.closest<HTMLElement>('.cc-stage')
   const band = card.closest<HTMLElement>('.band-contact')

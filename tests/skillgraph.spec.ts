@@ -408,3 +408,29 @@ test.describe('review fixes', () => {
     })
   })
 })
+
+// He reported section 04 "doesn't really show up well at all on mobile".
+// Cause: the narrow rule set `flex-direction: row-reverse` with
+// `justify-content: flex-start`, and in a reversed row flex-start is the
+// RIGHT edge — so every tool name was pushed flush against the screen edge
+// and the longer ones ran off it. Measured on a 390px viewport: names sat at
+// x=388..430. "TypeScript" read as "TypeS".
+test('every tool name is fully on screen and left-aligned', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the narrow layout only exists below 820px')
+  await page.goto('/#skills')
+  await page.waitForTimeout(800)
+  const bad = await page.evaluate(() => {
+    const vw = document.documentElement.clientWidth
+    const out: string[] = []
+    for (const n of document.querySelectorAll<HTMLElement>('.sg-tool-name')) {
+      const r = n.getBoundingClientRect()
+      const row = n.closest('.sg-tool')!.getBoundingClientRect()
+      if (r.right > vw) out.push(`${n.textContent} runs to ${Math.round(r.right)} past ${vw}`)
+      // Left-aligned means the name starts in the first third of its row,
+      // not jammed against the far edge.
+      else if (r.left > row.left + row.width / 3) out.push(`${n.textContent} starts at ${Math.round(r.left - row.left)} of ${Math.round(row.width)}`)
+    }
+    return out
+  })
+  expect(bad, 'tool names off screen or right-aligned').toEqual([])
+})

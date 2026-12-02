@@ -8,7 +8,7 @@ export const ME = {
   email: 'km992@cornell.edu',
   github: 'https://github.com/KaustavMitra06',
   linkedin: 'https://linkedin.com/in/kaustavxmitra',
-  location: 'Ithaca, New York',
+  location: 'Woodinville, Washington',
 
   /**
    * The facts section 05's card prints. They live here rather than in the
@@ -26,7 +26,8 @@ export const ME = {
   portrait: 'kaustav.jpg',
   status: { open: true, from: 'Summer 2027' },
   seeking: ['Machine learning', 'Software engineering', 'Perception', 'Applied research', 'Full-stack'],
-  timezone: 'America/New_York',
+  /** Paired with `location`. Changing one without the other makes the card lie. */
+  timezone: 'America/Los_Angeles',
   graduating: 'May 2028',
   /**
    * Annotated, not inferred: `as const` would narrow this to its literal and

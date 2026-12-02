@@ -918,9 +918,18 @@ section.band { scroll-margin-top: var(--topbar-h); }
 
 @media (max-width: 820px) {
   .sg-rails { grid-template-columns: 1fr; gap: 34px; }
-  /* Stacked, the rail edge means nothing — read it left to right instead. */
-  .sg-tool { padding: 7px 2px; justify-content: flex-start; text-align: left; flex-direction: row-reverse; }
-  .sg-count { margin-left: auto; }
+  /* Stacked, the rail edge means nothing — read it left to right instead.
+     NOT row-reverse: in a reversed row `flex-start` is the RIGHT edge, which
+     pushed every tool name flush against the screen and ran the longer ones
+     off it ("TypeScript" read as "TypeS"). Normal direction, explicit order:
+     dot, name, then the count pushed to the right. */
+  .sg-tool {
+    padding: 7px 2px; flex-direction: row;
+    justify-content: flex-start; text-align: left; min-width: 0;
+  }
+  .sg-dot { order: 0; }
+  .sg-tool-name { order: 1; min-width: 0; overflow-wrap: anywhere; }
+  .sg-count { order: 2; margin-left: auto; padding-left: 10px; }
   .sg-group { text-align: left; padding-right: 0; padding-left: 7px;
     border-right: 0; border-left: 2px solid var(--g); }
   .sg-where {
@@ -1069,10 +1078,12 @@ section.band { scroll-margin-top: var(--topbar-h); }
 
 @media (max-width: 760px) {
   #contact-card { grid-template-columns: 1fr; }
-  /* One column: a 2:3 portrait at full width would be most of a phone screen
-     before the address appears, so the frame goes wide instead of tall. */
-  .cc-portrait { aspect-ratio: 4 / 3; border-right: 0; border-bottom: 1px solid var(--line); }
-  .cc-portrait img { object-position: 50% 28%; }
+  /* One column. 4:3 against a 2:3 photograph showed only half the image —
+     an extreme close-up with his hair cut off the top and his jaw off the
+     bottom. 4:5 keeps about 83% of it, which is the whole head with room to
+     spare, and still leaves the address above the fold. */
+  .cc-portrait { aspect-ratio: 4 / 5; border-right: 0; border-bottom: 1px solid var(--line); }
+  .cc-portrait img { object-position: 50% 22%; }
   .cc-facts { grid-template-columns: 1fr 1fr; }
 }
 

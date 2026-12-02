@@ -26,3 +26,18 @@ export function localTime(timeZone: string, now: Date = new Date()): string {
     timeZone,
   }).format(now)
 }
+
+/**
+ * The zone's own short name at that instant — `PST`, `PDT`, `EST`, `EDT`.
+ *
+ * Derived, never typed. The card used to concatenate a literal `"ET"`, which
+ * was fine only for as long as he lived in one timezone; the moment the
+ * stated location moved to the Pacific coast, the card would have read
+ * "Woodinville, Washington · 05:42 ET" and quietly lied. `Intl` also picks
+ * the daylight-saving variant from the instant, so there is no summer branch.
+ */
+export function zoneLabel(timeZone: string, now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' })
+    .formatToParts(now)
+  return parts.find((p) => p.type === 'timeZoneName')?.value ?? ''
+}

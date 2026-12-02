@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { localTime } from '../src/clock'
+import { localTime, zoneLabel } from '../src/clock'
 import { TARGETS, collectTargets } from '../src/assembly'
 import { ME } from '../src/data'
 
@@ -8,7 +8,7 @@ test('the card has a portrait on disk and the facts it prints', () => {
   expect(ME.portrait).toBe('kaustav.jpg')
   expect(existsSync('public/' + ME.portrait)).toBe(true)
   expect(ME.status).toEqual({ open: true, from: 'Summer 2027' })
-  expect(ME.timezone).toBe('America/New_York')
+  expect(ME.timezone).toBe('America/Los_Angeles')
   expect(ME.graduating).toBe('May 2028')
   expect(ME.seeking).toEqual([
     'Machine learning', 'Software engineering', 'Perception', 'Applied research', 'Full-stack',
@@ -32,7 +32,7 @@ test('the email is present, correct and clickable', async ({ page }) => {
 test('the card prints only facts he actually stated', async ({ page }) => {
   await page.goto('/#contact')
   const text = await page.locator('#contact-card').innerText()
-  expect(text).toContain('Ithaca, New York')
+  expect(text).toContain('Woodinville, Washington')
   expect(text).toContain('May 2028')
   // Case-insensitive: the status row is `text-transform: uppercase`, which
   // innerText reflects, and the spec's own mock shows it as "SUMMER 2027".
@@ -63,7 +63,8 @@ test('a portrait that never loads does not collapse the card', async ({ page }) 
 
 test('the local time reads in his timezone', async ({ page }) => {
   await page.goto('/#contact')
-  await expect(page.locator('.cc-fact', { hasText: 'Local time' })).toContainText(/\d{2}:\d{2} ET/)
+  await expect(page.locator('.cc-fact', { hasText: 'Local time' }))
+    .toContainText(/\d{2}:\d{2} P[SD]T/)
 })
 
 test('the copy button puts the address on the clipboard', async ({ page, context }) => {
@@ -167,10 +168,10 @@ test('switching on reduced motion mid-assembly leaves nothing hanging', async ({
 // Review finding 8: the old assertion matched /\d{2}:\d{2} ET/, which a clock
 // printing UTC — or the test machine's own time — would satisfy.
 test('the clock reads in his timezone, not the machine it runs on', () => {
-  // 16:00 UTC on 1 July is 12:00 in New York (EDT, UTC-4).
-  expect(localTime(ME.timezone, new Date('2026-07-01T16:00:00Z'))).toBe('12:00')
-  // 16:00 UTC on 1 January is 11:00 (EST, UTC-5). Same call, no DST branch.
-  expect(localTime(ME.timezone, new Date('2026-01-01T16:00:00Z'))).toBe('11:00')
+  // 16:00 UTC on 1 July is 09:00 in Woodinville (PDT, UTC-7).
+  expect(localTime(ME.timezone, new Date('2026-07-01T16:00:00Z'))).toBe('09:00')
+  // 16:00 UTC on 1 January is 08:00 (PST, UTC-8). Same call, no DST branch.
+  expect(localTime(ME.timezone, new Date('2026-01-01T16:00:00Z'))).toBe('08:00')
 })
 
 // Review finding 1: the spec's one anti-goal is "anything that delays the
@@ -306,4 +307,43 @@ test('no band lede ends on an orphaned word', async ({ page }) => {
     return out
   })
   expect(worst.ratio, `last line of #${worst.id} is a stub`).toBeGreaterThan(0.25)
+})
+
+// He reported the portrait "formatted" badly on his phone. The mobile frame
+// was 4:3 against a 2:3 photograph, so `cover` showed only half the image
+// height — an extreme close-up with his hair cut off the top and his jaw off
+// the bottom. The frame has to stay close enough to the source ratio that
+// the whole head survives.
+test('the mobile portrait shows most of the photograph, not half of it', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the one-column portrait only exists below 760px')
+  await page.goto('/#contact')
+  // naturalWidth is 0 until the (lazy) image has actually decoded.
+  await page.waitForFunction(
+    () => (document.querySelector('.cc-portrait img') as HTMLImageElement)?.naturalWidth > 0,
+  )
+  const shown = await page.evaluate(() => {
+    const f = document.querySelector('.cc-portrait')!.getBoundingClientRect()
+    const img = document.querySelector<HTMLImageElement>('.cc-portrait img')!
+    // `cover` scales to fill the width here, so the visible slice of the
+    // source is the frame's height over the scaled image's height.
+    const scaledH = (img.naturalHeight / img.naturalWidth) * f.width
+    return f.height / scaledH
+  })
+  expect(shown, 'fraction of the portrait actually visible').toBeGreaterThan(0.8)
+})
+
+// The zone label used to be the literal string "ET" concatenated in markup,
+// in a file whose docblock says nothing in it is a fact. Moving him to
+// Pacific would have left the card reading "Woodinville · 05:42 ET".
+test('the zone label is derived from the timezone, never typed', () => {
+  expect(zoneLabel('America/Los_Angeles', new Date('2026-07-01T16:00:00Z'))).toBe('PDT')
+  expect(zoneLabel('America/Los_Angeles', new Date('2026-01-01T16:00:00Z'))).toBe('PST')
+  expect(zoneLabel('America/New_York', new Date('2026-01-01T16:00:00Z'))).toBe('EST')
+})
+
+test('the clock and the stated location agree on a timezone', async ({ page }) => {
+  await page.goto('/#contact')
+  const text = await page.locator('#contact-card').innerText()
+  expect(text).toContain(ME.location)
+  expect(text).toContain(zoneLabel(ME.timezone))
 })
