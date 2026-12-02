@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { localTime } from '../src/clock'
+import { TARGETS, collectTargets } from '../src/assembly'
 import { ME } from '../src/data'
 
 test('the card has a portrait on disk and the facts it prints', () => {
-  expect(ME.portrait).toBe('/kaustav.jpg')
-  expect(existsSync('public' + ME.portrait)).toBe(true)
+  expect(ME.portrait).toBe('kaustav.jpg')
+  expect(existsSync('public/' + ME.portrait)).toBe(true)
   expect(ME.status).toEqual({ open: true, from: 'Summer 2027' })
   expect(ME.timezone).toBe('America/New_York')
   expect(ME.graduating).toBe('May 2028')
@@ -13,9 +15,9 @@ test('the card has a portrait on disk and the facts it prints', () => {
 
 // Review Focus 5
 test('the résumé it links to is a PDF that exists', () => {
-  expect(ME.resume).toBe('/kaustav-mitra-resume.pdf')
-  expect(existsSync('public' + ME.resume)).toBe(true)
-  expect(readFileSync('public' + ME.resume).subarray(0, 5).toString()).toBe('%PDF-')
+  expect(ME.resume).toBe('kaustav-mitra-resume.pdf')
+  expect(existsSync('public/' + ME.resume)).toBe(true)
+  expect(readFileSync('public/' + ME.resume).subarray(0, 5).toString()).toBe('%PDF-')
 })
 
 test('the email is present, correct and clickable', async ({ page }) => {
@@ -42,7 +44,7 @@ test('the card prints only facts he actually stated', async ({ page }) => {
 test('the résumé button points at a file the site actually serves', async ({ page, request }) => {
   await page.goto('/#contact')
   const btn = page.locator('.cc-ctas [data-cta="resume"]')
-  await expect(btn).toHaveAttribute('href', '/kaustav-mitra-resume.pdf')
+  await expect(btn).toHaveAttribute('href', './kaustav-mitra-resume.pdf')
   const res = await request.get('/kaustav-mitra-resume.pdf')
   expect(res.status()).toBe(200)
   expect(res.headers()['content-type']).toContain('pdf')
@@ -111,7 +113,19 @@ test('the crew assembles the card on reveal', async ({ page }) => {
     if (seen > 0) break
   }
   expect(seen, 'no agent assembled the card').toBeGreaterThan(0)
-  await expect(page.locator('.cc-status')).toHaveClass(/is-in/, { timeout: 6000 })
+
+  // Review finding 4: `seen > 0` passed for an implementation where one agent
+  // did all seven jobs — the exact reuse regression section 04 shipped once.
+  // Seven distinct names is what actually pins it.
+  const names = await page.locator('#contact .agent .agent-tag').allTextContents()
+  expect(names.sort(), 'one agent per target, none reused')
+    .toEqual(['Address', 'Facts', 'Frame', 'Links', 'Scope', 'Sign', 'Status'])
+
+  // Review finding 3's observable half: every target reaches the crew, not
+  // just the one the old test happened to name.
+  for (const sel of TARGETS) {
+    await expect(page.locator(sel), sel).toHaveClass(/is-in/, { timeout: 6000 })
+  }
 })
 
 test('the email is reachable before and during the assembly', async ({ page }) => {
@@ -141,4 +155,95 @@ test('switching on reduced motion mid-assembly leaves nothing hanging', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.waitForTimeout(500)
   await expect(page.locator('#contact .agent.is-live')).toHaveCount(0)
+})
+
+// Review finding 8: the old assertion matched /\d{2}:\d{2} ET/, which a clock
+// printing UTC — or the test machine's own time — would satisfy.
+test('the clock reads in his timezone, not the machine it runs on', () => {
+  // 16:00 UTC on 1 July is 12:00 in New York (EDT, UTC-4).
+  expect(localTime(ME.timezone, new Date('2026-07-01T16:00:00Z'))).toBe('12:00')
+  // 16:00 UTC on 1 January is 11:00 (EST, UTC-5). Same call, no DST branch.
+  expect(localTime(ME.timezone, new Date('2026-01-01T16:00:00Z'))).toBe('11:00')
+})
+
+// Review finding 1: the spec's one anti-goal is "anything that delays the
+// email". The old guard used toBeVisible(), which Playwright satisfies at
+// opacity 0 — it could only fail if the <a> were missing outright. The
+// address was in fact unreadable for ~1.6s on desktop and ~2.0s on mobile.
+test('the address is readable in the first frame, not after the assembly', async ({ page }) => {
+  await page.goto('/#contact')
+  const opacity = await page.locator('.cc-mail').evaluate((el) => getComputedStyle(el).opacity)
+  expect(opacity, 'the address must not fade in').toBe('1')
+  await expect(page.locator('.cc-mail a')).toHaveAttribute('href', 'mailto:km992@cornell.edu')
+})
+
+// Review finding 2: vite.config.ts sets `base: './'` so the built site works
+// from a subpath, but the two public/ assets were hard-coded root-absolute.
+// Served under /portfolio/ the portrait and the résumé both 404 — the dead
+// Résumé button the spec names as an anti-goal.
+test('the assets are base-relative, so a subpath host still serves them', async ({ page }) => {
+  await page.goto('/#contact')
+  for (const sel of ['.cc-portrait img', '.cc-ctas [data-cta="resume"]']) {
+    const attr = await page.locator(sel).evaluate(
+      (el) => el.getAttribute('src') ?? el.getAttribute('href'),
+    )
+    expect(attr, `${sel} must not be root-absolute`).not.toMatch(/^\//)
+  }
+  // …and they still resolve to the real files from the page they sit on.
+  const urls = await page.locator('.cc-portrait img, .cc-ctas [data-cta="resume"]').evaluateAll(
+    (els) => els.map((el) => (el as HTMLImageElement).src || (el as HTMLAnchorElement).href),
+  )
+  for (const u of urls) expect((await page.request.get(u)).status(), u).toBe(200)
+})
+
+// Review finding 3: the seven targets were collected with a `.filter(non-null)`,
+// so renaming or moving one silently shortened the list. assemble() then takes
+// `specs.slice(0, n)`, the missing target never gets `is-in`, and because every
+// target starts at opacity 0 it stays invisible forever — behind a green suite.
+test('a missing target is caught, not quietly dropped', () => {
+  const full = { querySelector: () => ({}) } as unknown as ParentNode
+  expect(collectTargets(full)).toHaveLength(7)
+
+  const noFooter = {
+    querySelector: (s: string) => (s === '.footer' ? null : {}),
+  } as unknown as ParentNode
+  expect(collectTargets(noFooter), 'an incomplete set must be refused').toBeNull()
+})
+
+// Review finding 5: the button's static aria-label overrode its text as the
+// accessible name, so a screen-reader user got no "Copied" — and in the
+// fallback case, no instruction at all, which is the one case where the
+// visitor has to do something.
+test('the copy result is announced, not just shown', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#contact')
+  const status = page.locator('.cc-copy-status')
+  await expect(status).toHaveAttribute('aria-live', 'polite')
+  await expect(status).toHaveText('')
+  await page.locator('.cc-copy').click()
+  await expect(status).toHaveText(/copied/i)
+})
+
+test('the fallback tells a screen reader what to do', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { get: () => undefined })
+  })
+  await page.goto('/#contact')
+  await page.locator('.cc-copy').click()
+  await expect(page.locator('.cc-copy-status')).toHaveText(/selected/i)
+})
+
+// The spec says folding the status board into the card fixes "a real defect
+// visible in the prototype — A's body is shorter than its portrait, which
+// left a dead gap above the buttons". It did not: measured 92-104px of empty
+// card below the CTA row at 900, 1100 and 1440.
+test('the body fills the card rather than leaving a dead band under it', async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 760, 'one column below 760: no portrait to match')
+  await page.goto('/#contact')
+  const gap = await page.evaluate(() => {
+    const card = document.querySelector('#contact-card')!.getBoundingClientRect()
+    const ctas = document.querySelector('.cc-ctas')!.getBoundingClientRect()
+    return Math.round(card.bottom - ctas.bottom)
+  })
+  expect(gap, 'empty card below the CTA row').toBeLessThan(44)
 })

@@ -969,11 +969,19 @@ section.band { scroll-margin-top: var(--topbar-h); }
   background: linear-gradient(transparent, rgba(9, 9, 9, .92));
 }
 
+/* `space-between`, not `start`. The body is five rows of short content and
+   the portrait is a fixed 2:3, so `start` left ~95px of empty card under the
+   CTA row — the dead gap the spec says folding the status board in was meant
+   to remove. Distributing it across the five gaps instead gives the rows room
+   and lands the buttons on the portrait's bottom edge. `gap` stays as the
+   floor: below 760px the portrait is above the body, not beside it, so there
+   is no height to fill and the rows keep their own rhythm. */
 .cc-body {
-  display: grid; align-content: start;
+  display: grid; align-content: space-between;
   padding: clamp(20px, 2.6vw, 32px);
   gap: clamp(16px, 2vw, 22px);
 }
+@media (max-width: 760px) { .cc-body { align-content: start; } }
 
 .cc-status {
   margin: 0; display: flex; align-items: center; gap: 9px;
@@ -1039,11 +1047,18 @@ section.band { scroll-margin-top: var(--topbar-h); }
 
 /* The crew's targets start hidden and are revealed by assemble(). They carry
    no .reveal class on purpose: mountSections would otherwise open them on
-   scroll and the agents would arrive at work already done. */
-.cc-portrait, .cc-status, .cc-mail, .cc-facts, .cc-seeking, .cc-ctas, .footer {
+   scroll and the agents would arrive at work already done.
+
+   `.cc-mail` is deliberately NOT in this list. The spec's one anti-goal is
+   "anything that delays the email": gated here it was unreadable for ~1.6s
+   on desktop and ~2.0s on a phone, which is a recruiter staring at an empty
+   box. The Address agent still visibly does its job — assemble() snaps a
+   marquee around the address either way — which is what "the assembly
+   animates the reveal of already-present content" actually means. */
+.cc-portrait, .cc-status, .cc-facts, .cc-seeking, .cc-ctas, .footer {
   opacity: 0; transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease);
 }
-.cc-status, .cc-mail, .cc-facts, .cc-seeking, .cc-ctas { transform: translateY(12px); }
+.cc-status, .cc-facts, .cc-seeking, .cc-ctas { transform: translateY(12px); }
 .cc-portrait.is-in, .cc-status.is-in, .cc-mail.is-in, .cc-facts.is-in,
 .cc-seeking.is-in, .cc-ctas.is-in, .footer.is-in { opacity: 1; transform: none; }
 

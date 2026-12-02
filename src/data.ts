@@ -15,7 +15,15 @@ export const ME = {
    * markup so the card states nothing that is not data, and so a test can
    * read the claim and the page's rendering of it from the same place.
    */
-  portrait: '/kaustav.jpg',
+  /**
+   * Bare filenames, not root-absolute paths. `vite.config.ts` sets
+   * `base: './'` so the built site works from a subpath; a leading slash
+   * would 404 the portrait and the résumé the moment it is served from
+   * anywhere but a domain root. `contact.ts` prefixes `BASE_URL`, and this
+   * module stays free of `import.meta`, which the Node-side tests cannot
+   * evaluate.
+   */
+  portrait: 'kaustav.jpg',
   status: { open: true, from: 'Summer 2027' },
   seeking: ['Machine learning', 'Perception', 'Applied research', 'Full-stack'],
   timezone: 'America/New_York',
@@ -25,7 +33,7 @@ export const ME = {
    * make the "no résumé" branch in `contact.ts` unreachable code. Clearing it
    * to `undefined` must remove the button and change nothing else.
    */
-  resume: '/kaustav-mitra-resume.pdf' as string | undefined,
+  resume: 'kaustav-mitra-resume.pdf' as string | undefined,
 } as const
 
 /**

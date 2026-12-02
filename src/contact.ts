@@ -1,6 +1,17 @@
+import { TARGETS, collectTargets } from './assembly'
+import { localTime } from './clock'
 import { assemble, type AgentSpec } from './crew'
 import { ME } from './data'
 import { onFirstVisible, onStillChange } from './motion'
+
+/**
+ * A file in `public/`, addressed against the build's base.
+ *
+ * `vite.config.ts` sets `base: './'` so the site works from a subpath; a
+ * root-absolute `/kaustav.jpg` would 404 there, taking the portrait and the
+ * résumé with it.
+ */
+const asset = (file: string): string => import.meta.env.BASE_URL + file
 
 /**
  * Section 05 — the contact card.
@@ -14,16 +25,6 @@ import { onFirstVisible, onStillChange } from './motion'
  * comes from `ME`, so the claim and the rendering of it are readable from one
  * place, and a test can compare them.
  */
-
-/** HH:MM where he is. `en-GB` for the 24-hour clock, not for the spelling. */
-export function localTime(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: ME.timezone,
-  }).format(now)
-}
 
 /**
  * Seven specs for seven targets, so `assemble()` never reuses an agent —
@@ -39,12 +40,6 @@ const CREW: AgentSpec[] = [
   { name: 'Scope', color: '#C792EA' },
   { name: 'Links', color: '#7FD1AE' },
   { name: 'Sign', color: '#FF3D00' },
-]
-
-/** In assembly order. `.footer` is a sibling of the card, not a child. */
-const TARGETS = [
-  '.cc-portrait', '.cc-status', '.cc-mail',
-  '.cc-facts', '.cc-seeking', '.cc-ctas', '.footer',
 ]
 
 function fact(label: string, value: string, id?: string): string {
@@ -63,7 +58,7 @@ export function contactMarkup(): string {
   const ctas = [
     `<a class="cc-cta cc-cta-lead" data-cta="email" href="mailto:${ME.email}">Email him</a>`,
     resume
-      ? `<a class="cc-cta" data-cta="resume" href="${resume}" target="_blank" rel="noopener">Résumé <span class="cc-cta-note">PDF</span></a>`
+      ? `<a class="cc-cta" data-cta="resume" href="${asset(resume)}" target="_blank" rel="noopener">Résumé <span class="cc-cta-note">PDF</span></a>`
       : '',
     `<a class="cc-cta" data-cta="github" href="${ME.github}" target="_blank" rel="noopener">GitHub</a>`,
     `<a class="cc-cta" data-cta="linkedin" href="${ME.linkedin}" target="_blank" rel="noopener">LinkedIn</a>`,
@@ -72,7 +67,7 @@ export function contactMarkup(): string {
   return `
     <div id="contact-card">
       <figure class="cc-portrait">
-        <img src="${ME.portrait}" alt="${ME.name}" width="720" height="1080"
+        <img src="${asset(ME.portrait)}" alt="${ME.name}" width="720" height="1080"
              loading="lazy" decoding="async">
         <figcaption>${ME.location}</figcaption>
       </figure>
@@ -90,11 +85,16 @@ export function contactMarkup(): string {
           <button class="cc-copy" type="button" aria-label="Copy ${ME.email} to the clipboard">
             <span class="cc-copy-label">Copy</span>
           </button>
+          <!-- The button's aria-label overrides its text as the accessible
+               name and never changes, so the outcome is announced here
+               instead. It matters most in the fallback case, which is the
+               one case where the visitor has to act. -->
+          <span class="cc-copy-status visually-hidden" role="status" aria-live="polite"></span>
         </div>
 
         <div class="cc-facts">
           ${fact('Based in', ME.location)}
-          ${fact('Local time', `${localTime()} ET`, 'cc-clock')}
+          ${fact('Local time', `${localTime(ME.timezone)} ET`, 'cc-clock')}
           ${fact('Graduating', ME.graduating)}
         </div>
 
@@ -133,13 +133,16 @@ export function mountContact(root: ParentNode): void {
   const label = copy?.querySelector<HTMLElement>('.cc-copy-label')
   const link = card.querySelector<HTMLElement>('.cc-mail a')
   if (copy && label && link) {
+    const status = card.querySelector<HTMLElement>('.cc-copy-status')
     let revert: number | undefined
-    const done = (text: string): void => {
+    const done = (text: string, announce: string): void => {
       label.textContent = text
+      if (status) status.textContent = announce
       copy.classList.add('is-done')
       clearTimeout(revert)
       revert = setTimeout(() => {
         label.textContent = 'Copy'
+        if (status) status.textContent = ''
         copy.classList.remove('is-done')
       }, 1400)
     }
@@ -148,10 +151,14 @@ export function mountContact(root: ParentNode): void {
       // whole object is absent on an insecure origin, and reading through
       // it is what would throw.
       const wrote = navigator.clipboard?.writeText(ME.email)
-      if (!wrote) { selectAddress(link); done('Select & copy'); return }
+      const fell = `${ME.email} is selected — press Ctrl or Command and C to copy it.`
+      if (!wrote) { selectAddress(link); done('Select & copy', fell); return }
       // A rejected promise is the permission case, which looks the same to
       // the visitor as no API at all.
-      wrote.then(() => done('Copied'), () => { selectAddress(link); done('Select & copy') })
+      wrote.then(
+        () => done('Copied', `Copied ${ME.email} to the clipboard.`),
+        () => { selectAddress(link); done('Select & copy', fell) },
+      )
     })
   }
 
@@ -159,14 +166,26 @@ export function mountContact(root: ParentNode): void {
   // A minute is the smallest unit it prints, so a minute is how often it is
   // worth recomputing; anything faster is work nobody can see.
   const clock = card.querySelector<HTMLElement>('#cc-clock')
-  if (clock) setInterval(() => { clock.textContent = `${localTime()} ET` }, 60_000)
+  if (clock) setInterval(() => { clock.textContent = `${localTime(ME.timezone)} ET` }, 60_000)
 
   const stage = card.closest<HTMLElement>('.cc-stage')
   const band = card.closest<HTMLElement>('.band-contact')
-  if (!stage || !band) return
-  const targets = TARGETS
-    .map((sel) => stage.querySelector<HTMLElement>(sel))
-    .filter((el): el is HTMLElement => el !== null)
+  const targets = stage && band ? collectTargets(stage) : null
+
+  // Fail open. Everything the crew opens starts at `opacity: 0`, so any path
+  // that skips the crew has to open it instead — otherwise a renamed
+  // selector or a moved footer hides the card from everyone, permanently and
+  // silently. The animation is the thing worth losing here; the content is
+  // not.
+  if (!stage || !band || !targets) {
+    const host: ParentNode = stage ?? card.ownerDocument
+    for (const sel of TARGETS) {
+      host.querySelectorAll<HTMLElement>(sel).forEach((el) => el.classList.add('is-in'))
+    }
+    console.error('contact: the crew found %d of %d targets; revealed the card without them',
+      TARGETS.filter((sel) => stage?.querySelector(sel)).length, TARGETS.length)
+    return
+  }
 
   // Nothing runs until the band is actually on screen. Section 04's review
   // caught this exact thing: seven agents and thirty-odd timers firing at
