@@ -1,4 +1,6 @@
+import { assemble, type AgentSpec } from './crew'
 import { ME } from './data'
+import { onFirstVisible, onStillChange } from './motion'
 
 /**
  * Section 05 — the contact card.
@@ -22,6 +24,28 @@ export function localTime(now: Date = new Date()): string {
     timeZone: ME.timezone,
   }).format(now)
 }
+
+/**
+ * Seven specs for seven targets, so `assemble()` never reuses an agent —
+ * the rule section 04 learned the hard way, where a reused agent abandoned
+ * one job mid-flight to start another. Names say what each one is carrying;
+ * colours are the existing THINGS palette, and section 05 adds none.
+ */
+const CREW: AgentSpec[] = [
+  { name: 'Frame', color: '#9AE6B4' },
+  { name: 'Status', color: '#6AA8FF' },
+  { name: 'Address', color: '#FFB300' },
+  { name: 'Facts', color: '#FF6F91' },
+  { name: 'Scope', color: '#C792EA' },
+  { name: 'Links', color: '#7FD1AE' },
+  { name: 'Sign', color: '#FF3D00' },
+]
+
+/** In assembly order. `.footer` is a sibling of the card, not a child. */
+const TARGETS = [
+  '.cc-portrait', '.cc-status', '.cc-mail',
+  '.cc-facts', '.cc-seeking', '.cc-ctas', '.footer',
+]
 
 function fact(label: string, value: string, id?: string): string {
   return `<div class="cc-fact">
@@ -136,4 +160,25 @@ export function mountContact(root: ParentNode): void {
   // worth recomputing; anything faster is work nobody can see.
   const clock = card.querySelector<HTMLElement>('#cc-clock')
   if (clock) setInterval(() => { clock.textContent = `${localTime()} ET` }, 60_000)
+
+  const stage = card.closest<HTMLElement>('.cc-stage')
+  const band = card.closest<HTMLElement>('.band-contact')
+  if (!stage || !band) return
+  const targets = TARGETS
+    .map((sel) => stage.querySelector<HTMLElement>(sel))
+    .filter((el): el is HTMLElement => el !== null)
+
+  // Nothing runs until the band is actually on screen. Section 04's review
+  // caught this exact thing: seven agents and thirty-odd timers firing at
+  // page load, for a section four screens below the fold.
+  onFirstVisible(band, () => assemble(stage, targets, CREW), 0.2)
+
+  // assemble() keeps its agents private and returns void, so a mid-flight
+  // switch to reduced motion is cleaned up from the host: finish every
+  // target and clear whatever is still in the air.
+  onStillChange((still) => {
+    if (!still) return
+    targets.forEach((t) => t.classList.add('is-in'))
+    stage.querySelectorAll('.agent, .marquee').forEach((el) => el.remove())
+  })
 }

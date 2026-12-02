@@ -100,3 +100,45 @@ test('copy works by tap, and the controls are big enough for a thumb', async ({ 
     }
   }
 })
+
+test('the crew assembles the card on reveal', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => document.getElementById('contact')!.scrollIntoView())
+  let seen = 0
+  for (let i = 0; i < 25; i++) {
+    await page.waitForTimeout(100)
+    seen = Math.max(seen, await page.locator('#contact .agent.is-live').count())
+    if (seen > 0) break
+  }
+  expect(seen, 'no agent assembled the card').toBeGreaterThan(0)
+  await expect(page.locator('.cc-status')).toHaveClass(/is-in/, { timeout: 6000 })
+})
+
+test('the email is reachable before and during the assembly', async ({ page }) => {
+  await page.goto('/#contact')
+  // no waiting, no settling: it must be right in the first frame it exists
+  await expect(page.locator('.cc-mail a')).toHaveAttribute('href', 'mailto:km992@cornell.edu')
+  await expect(page.locator('.cc-mail a')).toBeVisible()
+})
+
+// Review Focus 3
+test('reduced motion gives a finished card and no crew', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } })
+  const page = await ctx.newPage()
+  await page.goto('/#contact')
+  await page.waitForTimeout(900)
+  await expect(page.locator('#contact .agent.is-live')).toHaveCount(0)
+  for (const sel of ['.cc-portrait', '.cc-status', '.cc-mail', '.cc-facts', '.cc-seeking', '.cc-ctas']) {
+    await expect(page.locator(sel), sel).toHaveClass(/is-in/)
+  }
+  await ctx.close()
+})
+
+test('switching on reduced motion mid-assembly leaves nothing hanging', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => document.getElementById('contact')!.scrollIntoView())
+  await page.waitForTimeout(250)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForTimeout(500)
+  await expect(page.locator('#contact .agent.is-live')).toHaveCount(0)
+})

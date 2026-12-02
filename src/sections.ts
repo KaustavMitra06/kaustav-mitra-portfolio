@@ -48,11 +48,13 @@ export function sectionsMarkup(): string {
         <h2 class="band-title">Let’s Talk</h2>
         <p class="band-lede">Open to 2027 internships and new-grad roles in machine learning, perception and applied research.</p>
       </header>
-      ${contactMarkup()}
-      <footer class="footer">
-        <p>${ME.name} · ${ME.location}</p>
-        <p class="footer-note">Built from black by seven agents. No tracking, no cookies, no three-dimensional anything.</p>
-      </footer>
+      <div class="cc-stage">
+        ${contactMarkup()}
+        <footer class="footer">
+          <p>${ME.name} · ${ME.location}</p>
+          <p class="footer-note">Built from black by seven agents. No tracking, no cookies, no three-dimensional anything.</p>
+        </footer>
+      </div>
     </section>`,
   ].join('')
 }

@@ -933,10 +933,22 @@ section.band { scroll-margin-top: var(--topbar-h); }
 .sg-rails > .agent > svg { width: 11px; height: 13px; }
 
 /* ── contact ───────────────────────────────────────────────────────────── */
-/* The band is the agents' host in section 05: `assemble()` positions them with
-   rectIn(target, host), and one of the seven targets (.footer) lives outside
-   the card, so the host has to be the section. */
-.band-contact { position: relative; }
+/* The agents' host. It has to contain all seven targets — and .footer is a
+   sibling of the card, not a child — but it must NOT be the band itself:
+   assemble() parks agents at `host.width + 50`, and the band already runs to
+   the edge of its 1340px max-width, so hosting them there pushes
+   documentElement.scrollWidth past the viewport and the page scrolls
+   sideways. Inside the band's gutter there is room to spare, which is the
+   same arrangement .sg-stage uses in section 04.
+
+   `overflow: clip` on the band is the backstop. On a 393px phone the gutter
+   is only 20px, so there is no width to spare and the agents' parking spots
+   land past the viewport anyway. `clip` rather than `hidden`: it suppresses
+   the overflow without making the band a scroll container, so the anchor
+   scrolling and scroll-margin-top above keep working. Section 04's agents
+   never leave their host, which is why it needs none of this. */
+.band-contact { position: relative; overflow: clip; }
+.cc-stage { position: relative; }
 
 #contact-card {
   display: grid; grid-template-columns: minmax(200px, 300px) 1fr;
