@@ -4,7 +4,7 @@ Running ledger for the static rebuild at `Portfolio/site`.
 Supersedes the decoder flythrough (`Portfolio/decoder`), which is still what is
 live at decoder-one-dun.vercel.app.
 
-**Last updated:** 2026-12-01 — Experience/Education split built and reviewed
+**Last updated:** 2026-12-01 — Section 04 rebuilt as a wired tool graph
 
 ---
 
@@ -38,9 +38,40 @@ are committed under `docs/superpowers/`.
 | `7f28884` | the chart rotates to vertical on phones instead of flattening |
 | `3d22115` | calm mode; prototypes deleted |
 | `e6f03f2` | fixes from the whole-branch review |
+| `f469a99` | section 04 rebuild — corrected tech data, canonical vocabulary, dead `showcase.ts` retired |
+| `a40f155` | `src/tools.ts` — the vocabulary and the tool/work join |
+| `daa152e` | crew agents gain `tint`, `load`, `at(x,y,ms)` |
+| `17c0ff5` | section 01 deep-linkable by slug (`#work/<slug>`) |
+| `2469ad0` | section 04 becomes a graph: label layer and sub-820px reflow |
+| `c69dde8` | the 41 wires, drawn and lit |
+| `391aa7e` | the crew works the graph in both directions |
 
-**Verified:** `tsc` clean · Playwright **76 passed / 10 skipped / 0 failed** ·
-build 47.16 kB JS (16.80 kB gzipped).
+**Verified:** `tsc` clean · Playwright **134 passed / 20 skipped / 0 failed** ·
+build 57.07 kB JS (20.43 kB gzipped).
+
+### Section 04: what it is now
+
+Twenty-one tag chips became **27 tools wired to 7 pieces of work, 41 wires** —
+every count derived in `src/tools.ts` from `PROJECT_ENTRIES` and `ROLES`, never
+typed. A tool with no evidence gets no row; that rule is a test, not a comment.
+
+Two layers: HTML owns the labels, counts and links at fixed px; an SVG layer
+behind it owns only the wires and is torn down below 820px, where the same DOM
+reflows to a stacked list. Seven agents — one per work node, so none is reused
+mid-tour — haul each tool's chip along its own wire in parallel.
+
+### Facts this corrected, again
+
+| Was | Is |
+|---|---|
+| Vite listed as a skill on the work | Vite is only this site — **no wires**, so no row |
+| `'RAG'` in projects.ts, `'RAG / LLMs'` in data.ts | one canonical spelling, enforced by test |
+| 21 skills, 9 of them unevidenced | 27 tools, every one wired to real work |
+| `showcase.ts` + `PROJECTS` | deleted — imported by nothing, rendered nowhere, third vocabulary |
+
+A pre-existing mobile bug went with it: the topbar wraps to two rows on narrow
+screens and nothing set `scroll-margin-top`, so a nav click parked each band's
+index number 21px behind the sticky header.
 
 ### Facts this corrected on the live page
 
@@ -85,6 +116,8 @@ Test taps, and test legibility, not just existence.
       the review notes; none are user-visible defects.
 - [ ] No git remote; **not deployed**. `decoder` is still what is live.
 - [ ] No favicon, no OG image, no résumé PDF.
+- [ ] Nine new tech marks were drawn by hand (TensorFlow, Tailwind, Docker,
+      Vercel, Angular, Java, C, C#, GitHub Actions) — worth a look before ship.
 
 ## Decisions worth not re-litigating
 
