@@ -22,7 +22,7 @@ function toolRow(tool: string): string {
   const id = toolId(tool)
   const where = usedIn(tool)
   const links = where
-    .map((w) => `<a href="${w.href}" tabindex="-1">${esc(w.short)}</a>`)
+    .map((w) => `<a href="${w.href}">${esc(w.short)}</a>`)
     .join('<i aria-hidden="true">·</i>')
   return `
     <li class="sg-tool-item">
@@ -132,7 +132,10 @@ export function selectWork(slug: string): void {
 
 /* ── the wire layer ─────────────────────────────────────────────────────── */
 
-const WIDE = '(min-width: 821px)'
+/* The CSS breakpoint is max-width: 820px. Driving the JS off a separate
+   (min-width: 821px) leaves 820.5px — reachable at browser zoom — matching
+   neither, so the rails stay two-column with no wires between them. */
+const NARROW = '(max-width: 820px)'
 
 /** Measured from the laid-out HTML layer, never hard-coded. */
 function wirePath(rails: HTMLElement, from: Element, to: Element): string {
@@ -253,9 +256,12 @@ function wireFor(toolIdent: string, slug: string): SVGPathElement | null {
  */
 const SHORT = 58
 
+/** Nothing tours until the visitor has actually reached the section. */
+let armed = false
+
 function tourTool(tool: string): void {
   cancelTour()
-  if (!wires || isStill()) return
+  if (!wires || isStill() || !armed) return
   const id = toolId(tool)
   const colour = colourOf(tool)
   // One agent per wire, all dispatched together. A single agent walking
@@ -283,7 +289,7 @@ function tourTool(tool: string): void {
 
 function tourWork(slug: string): void {
   cancelTour()
-  if (!wires || isStill()) return
+  if (!wires || isStill() || !armed) return
   const tools = toolsOf(slug)
   tools.forEach((tool, k) => {
     const path = wireFor(toolId(tool), slug)
@@ -292,7 +298,11 @@ function tourWork(slug: string): void {
     const len = path.getTotalLength()
     const a = path.getPointAtLength(0)
     const b = path.getPointAtLength(len)
-    const t0 = k * 80
+    // AutoBoat has eight tools and the crew is seven. A reused agent waits for
+    // its own previous delivery to finish instead of being hijacked mid-flight,
+    // which dropped the chip it was already carrying.
+    const lap = Math.floor(k / crew.length)
+    const t0 = lap * 1400 + (k % crew.length) * 80
     later(() => {
       ag.tint(colourOf(tool)); ag.say(null); ag.at(a.x - 10, a.y - 10); ag.show(true); ag.load(tool)
     }, t0)
@@ -301,6 +311,47 @@ function tourWork(slug: string): void {
       t0 + 120)
     later(() => ag.load(null), t0 + 700)
     later(() => ag.show(false), t0 + 1300)
+  })
+}
+
+/**
+ * The opening routine: the crew lays the wires.
+ *
+ * One agent per work node, each flying its own wire while that wire draws in
+ * step beneath it — the graph is built in front of the visitor rather than
+ * appearing finished. `drawIn()` still runs for all 41; these seven are the
+ * ones anybody watches.
+ */
+function layWires(): void {
+  if (!wires) return
+  if (isStill() || !crew.length) { drawIn(0); return }
+
+  const lead: SVGPathElement[] = []
+  for (const w of WORK) {
+    const p = wires.querySelector<SVGPathElement>(`.sg-wire[data-slug="${w.slug}"]`)
+    if (p) lead.push(p)
+  }
+
+  drawIn(900)
+  lead.forEach((path, k) => {
+    const ag = crew[k]
+    if (!ag) return
+    const len = path.getTotalLength()
+    const a = path.getPointAtLength(0)
+    const t0 = k * 14   // match drawIn's per-wire stagger
+    later(() => {
+      const tool = TOOLS.find((t) => toolId(t) === path.dataset.toolId)
+      ag.tint(tool ? colourOf(tool) : '#FAFAFA')
+      ag.say(null); ag.load(null)
+      ag.at(a.x - 10, a.y - 10, 0)
+      ag.show(true)
+    }, t0)
+    // Ride the wire as it draws: same 900ms, same easing.
+    later(() => {
+      const b = path.getPointAtLength(len)
+      ag.at(b.x - SHORT, b.y - 11, 900)
+    }, t0 + 30)
+    later(() => ag.show(false), t0 + 1250)
   })
 }
 
@@ -339,21 +390,32 @@ export function mountSkillGraph(host: ParentNode): void {
 
   /* The wires are decoration: above the breakpoint only, and torn down rather
      than hidden, so a phone never carries 41 paths it cannot use. */
-  const wide = matchMedia(WIDE)
+  const narrow = matchMedia(NARROW)
   const sync = () => {
-    if (wide.matches) {
-      buildWires()
-      if (!crew.length) crew = createAgents(rails, CREW)
-    } else {
+    if (narrow.matches) {
       cancelTour()
       teardownWires()
+      return
     }
+    buildWires()
+    if (!crew.length) crew = createAgents(rails, CREW)
+    // Rebuilt wires start unlit, so a selection made before the trip below the
+    // breakpoint would come back showing a chosen tool with no evidence on it.
+    const [kind, key] = current.split(':')
+    if (kind && key) lightWires(kind as 'tool' | 'work', key)
   }
   sync()
-  wide.addEventListener('change', () => { sync(); if (wide.matches) drawIn(0) })
+  narrow.addEventListener('change', () => { sync(); if (!narrow.matches) drawIn(0) })
 
   const ro = new ResizeObserver(() => drawWires())
   ro.observe(rails)
+
+  /* The reveal animates .sg-side from translateY(14px). A transform does not
+     change layout size, so the ResizeObserver never fires and every wire would
+     stay 14px low — more than half a row, enough to trace to the wrong tool. */
+  rails.addEventListener('transitionend', (e) => {
+    if ((e as TransitionEvent).propertyName === 'transform') drawWires()
+  })
 
   // A reduced-motion switch mid-session must leave the wires drawn, not
   // half-drawn, and must not leave agents hanging in the air.
@@ -364,6 +426,7 @@ export function mountSkillGraph(host: ParentNode): void {
 
   onFirstVisible(el, () => {
     revealStagger([...el.querySelectorAll<HTMLElement>('.sg-side')], 90)
-    drawIn()
+    layWires()
+    armed = true
   }, 0.15)
 }

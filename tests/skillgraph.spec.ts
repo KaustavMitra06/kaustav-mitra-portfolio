@@ -243,3 +243,132 @@ test.describe('the crew', () => {
     await expect(page.locator('#sg-wires .sg-wire')).toHaveCount(41)
   })
 })
+
+/** Regressions from the whole-branch review. Each reproduces a real finding. */
+test.describe('review fixes', () => {
+  test('clicking a work node actually takes the reader to section 01', async ({ page }) => {
+    await page.goto('/#skills')
+    await page.locator('.sg-node[data-slug="maze"]').click()
+    await expect(page.locator('#ex-title')).toHaveText('Maze Engine')
+    // ~3300px of smooth scrolling does not finish in 900ms, and a loose window
+    // can be satisfied mid-flight — wait for the position to actually settle.
+    await page.waitForFunction(() => {
+      const w = window as unknown as { __last?: number; __still?: number }
+      const y = Math.round(window.scrollY)
+      w.__still = y === w.__last ? (w.__still ?? 0) + 1 : 0
+      w.__last = y
+      return (w.__still ?? 0) >= 3
+    }, undefined, { timeout: 8000, polling: 100 })
+    const gap = await page.evaluate(() => {
+      const bar = document.querySelector('.topbar')!.getBoundingClientRect()
+      return Math.round(document.querySelector('#work .band-index')!.getBoundingClientRect().top - bar.bottom)
+    })
+    expect(gap).toBeGreaterThanOrEqual(0)
+  })
+
+  test('a shared deep link lands the visitor on the work, not the hero', async ({ page }) => {
+    await page.goto('/#work/maze')
+    await page.waitForFunction(() =>
+      document.querySelector('#work')!.getBoundingClientRect().top < 400, undefined, { timeout: 8000 })
+    await expect(page.locator('#ex-title')).toHaveText('Maze Engine')
+  })
+
+  test('the stacked-list links are reachable by keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 500, height: 900 })
+    await page.goto('/#skills')
+    const link = page.locator('#skillgraph .sg-tool-item .sg-where a').first()
+    await expect(link).toBeVisible()
+    await expect(link).not.toHaveAttribute('tabindex', '-1')
+    await link.focus()
+    await expect(link).toBeFocused()
+  })
+
+  test('the crew does not run a tour off screen at page load', async ({ page }) => {
+    // 'commit', not the default 'load': by the load event the mount-time tour
+    // has already started, and sampling once after it can miss the whole thing.
+    await page.goto('/', { waitUntil: 'commit' })
+    let seen = 0
+    for (let i = 0; i < 12; i++) {
+      await page.waitForTimeout(100)
+      seen = Math.max(seen, await page.locator('#skillgraph .agent.is-live').count())
+    }
+    expect(seen, 'the crew toured section 04 while the visitor was on the hero').toBe(0)
+  })
+
+  test.describe('desktop only', () => {
+    test.skip(({ isMobile }) => !!isMobile, 'wire layer is above 820px only')
+
+    test('every wire starts and ends on the dot it claims', async ({ page }) => {
+      await page.goto('/#skills')
+      await page.waitForTimeout(2200)   // let the reveal transition finish
+      const worst = await page.evaluate(() => {
+        const mid = (e: Element) => {
+          const r = e.getBoundingClientRect()
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+        }
+        const inside = (px: number, py: number, e: Element) => {
+          const r = e.getBoundingClientRect()
+          return Math.max(0, r.left - 1 - px, px - r.right - 1, r.top - 1 - py, py - r.bottom - 1)
+        }
+        let worstGap = 0, which = ''
+        for (const w of document.querySelectorAll<SVGPathElement>('#sg-wires .sg-wire')) {
+          const dot = document.querySelector(`.sg-tool[data-tool-id="${w.dataset.toolId}"] .sg-dot`)
+          const node = document.querySelector(`.sg-node[data-slug="${w.dataset.slug}"] .sg-node-dot`)
+          if (!dot || !node) continue
+          const box = w.getBoundingClientRect()
+          const a = w.getPointAtLength(0), b = w.getPointAtLength(w.getTotalLength())
+          const svg = document.querySelector('#sg-wires')!.getBoundingClientRect()
+          void box; void mid
+          const d1 = inside(svg.left + a.x, svg.top + a.y, dot)
+          const d2 = inside(svg.left + b.x, svg.top + b.y, node)
+          const g = Math.max(d1, d2)
+          if (g > worstGap) { worstGap = g; which = `${w.dataset.toolId}->${w.dataset.slug}` }
+        }
+        return { worstGap: Math.round(worstGap * 10) / 10, which }
+      })
+      expect(worst.worstGap, `worst wire: ${worst.which}`).toBeLessThan(2)
+    })
+
+    test('the richest node gets all its tools, with no agent hijacked mid-delivery', async ({ page }) => {
+      await page.goto('/#skills')
+      await page.locator('.sg-side.is-in').nth(1).waitFor()   // the crew only works once armed
+      await page.locator('.sg-node[data-slug="autoboat"]').focus()
+      await page.waitForTimeout(600)
+      // AutoBoat has 8 tools and the crew is 7: the first agent must still be
+      // delivering the first tool, not have been re-dispatched with the eighth.
+      const carrying = await page.evaluate(() =>
+        [...document.querySelectorAll('#skillgraph .agent.is-loaded')].map((a) => ({
+          who: a.querySelector('.agent-tag')!.textContent,
+          chip: a.querySelector('.agent-load')!.textContent,
+        })))
+      const names = carrying.map((c) => c.who)
+      expect(new Set(names).size, 'an agent was re-dispatched while still carrying').toBe(names.length)
+      const wiring = carrying.find((c) => c.who === 'Wiring')
+      expect(wiring?.chip).toBe('Python')
+    })
+
+    test('the crew lays the wires on reveal', async ({ page }) => {
+      await page.goto('/')
+      await page.evaluate(() => document.getElementById('skills')!.scrollIntoView())
+      let seen = 0
+      for (let i = 0; i < 25; i++) {
+        await page.waitForTimeout(100)
+        seen = Math.max(seen, await page.locator('#skillgraph .agent.is-live').count())
+        if (seen > 0) break
+      }
+      expect(seen, 'no agent laid the wires on reveal').toBeGreaterThan(0)
+    })
+
+    test('a selection keeps its wires lit across a trip below the breakpoint', async ({ page }) => {
+      await page.goto('/#skills')
+      await page.locator('.sg-side.is-in').nth(1).waitFor()
+      await page.locator('#tool-ocaml').focus()
+      await page.setViewportSize({ width: 500, height: 900 })
+      await page.waitForTimeout(250)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.waitForTimeout(500)
+      await expect(page.locator('#sg-wires .sg-wire')).toHaveCount(41)
+      await expect(page.locator('#sg-wires .sg-wire.is-lit')).toHaveCount(1)
+    })
+  })
+})

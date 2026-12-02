@@ -169,12 +169,24 @@ export function mountExplorer(root: ParentNode): void {
     return PROJECT_ENTRIES.findIndex((p) => p.slug === m[1])
   }
 
+  /**
+   * `#work/<slug>` is not an element id, so the browser scrolls nowhere on its
+   * own. Without this the reader clicks a node in section 04 and the thing
+   * that changed is three screens above them — the mirror of the failure the
+   * design rejected (scrolling without selecting).
+   */
+  const band = explorer.closest('section')
+  function reveal(): void {
+    band?.scrollIntoView({ block: 'start' })
+  }
+
   const fromHash = indexFromHash()
   show(fromHash >= 0 ? fromHash : 0)
+  if (fromHash >= 0) requestAnimationFrame(reveal)
 
   window.addEventListener('hashchange', () => {
     const i = indexFromHash()
-    if (i >= 0) show(i)
+    if (i >= 0) { show(i); reveal() }
   })
 
   onFirstVisible(explorer, () => {
