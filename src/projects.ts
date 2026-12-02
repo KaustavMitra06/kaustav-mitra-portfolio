@@ -17,6 +17,8 @@ export interface ProjectLinks {
 }
 
 export interface ProjectEntry {
+  /** Stable join key: the URL hash, and how the skill graph addresses this entry. */
+  slug: string
   title: string
   category: Category
   categoryLabel: string
@@ -33,13 +35,14 @@ export interface ProjectEntry {
 
 export const PROJECT_ENTRIES: ProjectEntry[] = [
   {
+    slug: 'asl',
     title: 'ASL Interpreter + Avatar',
     visual: 'asl',
     category: 'vision',
     categoryLabel: 'Computer Vision · Research',
     description:
       'A CLIP-fused transformer reads 100 signs from video, and an avatar signs the reply back. Speech in, signing out, in both directions.',
-    tech: ['PyTorch', 'CLIP', 'MediaPipe', 'Python'],
+    tech: ['PyTorch', 'CLIP', 'MediaPipe', 'Python', 'TensorFlow', 'Tailwind', 'GitHub'],
     metric: '0.80',
     metricLabel: 'top-1 · MSASL100',
     links: {
@@ -48,61 +51,66 @@ export const PROJECT_ENTRIES: ProjectEntry[] = [
     },
   },
   {
+    slug: 'buzzer',
     title: 'Buzzer',
     visual: 'buzzer',
     category: 'fullstack',
     categoryLabel: 'Full-Stack · Product',
     description:
       'A study app that grades what you meant rather than what you typed. Offline-first on IndexedDB, tested with Vitest, shipped on Cloudflare Workers.',
-    tech: ['React', 'TypeScript', 'IndexedDB', 'Cloudflare'],
+    tech: ['React', 'TypeScript', 'IndexedDB', 'Cloudflare', 'GitHub Actions', 'Vitest', 'GitHub'],
     metric: 'Offline',
     metricLabel: 'first, by design',
     links: { demo: 'https://buzzer.dhamakoders.workers.dev/' },
   },
   {
+    slug: 'florasense',
     title: 'FloraSense',
     visual: 'florasense',
     category: 'data',
     categoryLabel: 'Retrieval · Data',
     description:
       'SVD and TF-IDF over a flower corpus with a language layer on top, and a viewer that assembles the arrangement it found.',
-    tech: ['Flask', 'Python', 'SVD', 'RAG'],
+    tech: ['Flask', 'Python', 'SVD', 'RAG / LLMs', 'GitHub'],
     metric: 'CS 4300',
     metricLabel: 'Cornell · showcased',
     links: { demo: 'https://florasense.4300showcase.infosci.cornell.edu/' },
   },
   {
+    slug: 'spotify',
     title: 'Spotify Visualizer',
     visual: 'spotify',
     category: 'ai',
     categoryLabel: 'Data · Recommendation',
     description:
       'Your own listening charted across time, with a recommendation chat that argues for what you should hear next.',
-    tech: ['Next.js', 'TypeScript', 'OAuth', 'Recharts'],
+    tech: ['Next.js', 'TypeScript', 'OAuth', 'Recharts', 'Vercel', 'Tailwind', 'GitHub'],
     metric: 'Live',
     metricLabel: 'on Vercel',
     links: { demo: 'https://spotify-data-visualizer-gamma.vercel.app/dashboard' },
   },
   {
+    slug: 'autoboat',
     title: 'Cornell AutoBoat',
     visual: 'autoboat',
     category: 'robotics',
     categoryLabel: 'Robotics · Perception',
     description:
       'Perception for an autonomous surface vessel: detection and navigation on a platform where the sensors are wet, the horizon moves, and nothing holds still.',
-    tech: ['Python', 'PyTorch', 'ROS'],
+    tech: ['Python', 'PyTorch', 'ROS', 'Docker', 'GitHub Actions', 'C', 'C#', 'GitHub'],
     metric: 'Oct 2024',
     metricLabel: 'AI software engineer',
     links: {},
   },
   {
+    slug: 'maze',
     title: 'Maze Engine',
     visual: 'maze',
     category: 'software',
     categoryLabel: 'Systems · Coursework',
     description:
       "Generation and solving in OCaml — Prim's, Wilson's and depth-first — written for CS 3110 and kept because the algorithms are lovely.",
-    tech: ['OCaml'],
+    tech: ['OCaml', 'GitHub'],
     metric: 'CS 3110',
     metricLabel: 'Cornell',
     links: {

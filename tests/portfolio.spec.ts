@@ -500,3 +500,24 @@ test('calm mode on a phone does not print the two roles on top of each other', a
   expect(second!.top).toBeGreaterThanOrEqual(first!.bottom - 1)
   await ctx.close()
 })
+
+/**
+ * The topbar wraps to two rows on narrow screens, so its height is measured at
+ * runtime into --topbar-h. Without a matching scroll-margin-top, a nav click
+ * parks the band's index number behind the bar.
+ */
+test('a nav click never parks a band heading under the sticky bar', async ({ page }) => {
+  await page.goto('/')
+  const skip = page.locator('button', { hasText: /SKIP INTRO/i })
+  if (await skip.count()) await skip.first().click()
+  for (const id of ['work', 'experience', 'education', 'skills', 'contact']) {
+    await page.locator('.topbar nav a', { hasText: new RegExp(`^${id}$`, 'i') }).click()
+    await page.waitForTimeout(900)
+    const gap = await page.evaluate((i) => {
+      const bar = document.querySelector('.topbar')!.getBoundingClientRect()
+      const idx = document.querySelector(`#${i} .band-index`)!.getBoundingClientRect()
+      return Math.round(idx.top - bar.bottom)
+    }, id)
+    expect(gap, `${id} heading is under the topbar`).toBeGreaterThanOrEqual(0)
+  }
+})

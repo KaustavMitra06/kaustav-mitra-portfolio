@@ -14,6 +14,9 @@ export interface Span {
   body: string[]
   /** A single hard result, if there is one. */
   result?: string
+  /** Only for a role that is not also a Selected Work entry — the skill graph
+   *  sources AutoBoat from its project entry, so only DeepTracer needs this. */
+  tech?: string[]
   /** Inclusive month, 'YYYY-MM'. */
   from: string
   /** null means it is still running. */
@@ -46,6 +49,7 @@ export const ROLES: Span[] = [
       'He has contributed to published research on candidate ligand generation, and to computational workflows the lab runs on.',
       'He was selected for a 20-member generative-AI research initiative, where he worked on early technical planning and collaborative development practice.',
     ],
+    tech: ['Python', 'TypeScript', 'Angular', 'Java', 'GitHub'],
     from: '2022-01',
     to: null,
   },

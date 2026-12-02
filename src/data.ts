@@ -68,60 +68,13 @@ export const CHATTER = [
   'straw hat bottom left', 'snap', 'neat',
 ]
 
-export interface Project {
-  agent: string
-  color: string
-  /** Drawn on the deck plate. Swap for a real screenshot when there is one. */
-  icon: IconName
-  index: string
-  title: string
-  blurb: string
-  tags: string[]
-  metric: string
-  metricLabel: string
-  href: string
-}
 
-export const PROJECTS: Project[] = [
-  {
-    agent: 'PyTorch', color: '#9AE6B4', icon: 'signal', index: '01 / Research',
-    title: 'ASL Interpreter + Avatar',
-    blurb: 'A CLIP-fused transformer reads 100 signs from video, and an avatar signs the reply back. Speech in, signing out, both directions.',
-    tags: ['PyTorch', 'CLIP', 'MediaPipe', 'Transformers'],
-    metric: '0.80', metricLabel: 'top-1 · MSASL100',
-    href: 'https://github.com/KaustavMitra06',
-  },
-  {
-    agent: 'Workers', color: '#6AA8FF', icon: 'cards', index: '02 / Product',
-    title: 'Buzzer',
-    blurb: 'A study app that grades what you meant rather than what you typed. Offline-first on IndexedDB, tested with Vitest, shipped on Cloudflare Workers.',
-    tags: ['React', 'IndexedDB', 'Vitest', 'Workers'],
-    metric: 'Offline', metricLabel: 'first, by design',
-    href: 'https://buzzer.dhamakoders.workers.dev/',
-  },
-  {
-    agent: 'Retrieval', color: '#FFB300', icon: 'bloom', index: '03 / Retrieval',
-    title: 'FloraSense',
-    blurb: 'SVD and TF-IDF over a flower corpus with an LLM layer for language, and a 3D viewer that assembles the arrangement it found.',
-    tags: ['Flask', 'SVD', 'TF-IDF', 'RAG'],
-    metric: 'CS 4300', metricLabel: 'Cornell · showcased',
-    href: 'https://florasense.4300showcase.infosci.cornell.edu/',
-  },
-  {
-    agent: 'Taste', color: '#FF6F91', icon: 'chart', index: '04 / Data',
-    title: 'Spotify Visualizer',
-    blurb: 'Your own listening charted across time, with a recommendation chat that argues for what you should hear next.',
-    tags: ['Next.js', 'TypeScript', 'OAuth', 'Recharts'],
-    metric: 'Live', metricLabel: 'on Vercel',
-    href: 'https://spotify-data-visualizer-gamma.vercel.app/dashboard',
-  },
-]
 
 export const SKILLS: { group: string; items: string[] }[] = [
   { group: 'Languages', items: ['Python', 'TypeScript', 'Java', 'C', 'C#', 'OCaml'] },
-  { group: 'Machine Learning', items: ['PyTorch', 'TensorFlow', 'CLIP', 'MediaPipe', 'RAG / LLMs'] },
-  { group: 'Web', items: ['React', 'Next.js', 'Angular', 'Flask', 'Tailwind', 'Vite'] },
-  { group: 'Platform', items: ['Vercel', 'Cloudflare', 'Docker', 'GitHub Actions'] },
+  { group: 'Machine Learning', items: ['PyTorch', 'TensorFlow', 'CLIP', 'MediaPipe', 'RAG / LLMs', 'SVD'] },
+  { group: 'Web', items: ['React', 'Next.js', 'Angular', 'Flask', 'Tailwind', 'Recharts', 'OAuth'] },
+  { group: 'Platform', items: ['GitHub', 'GitHub Actions', 'Vitest', 'Vercel', 'Cloudflare', 'Docker', 'IndexedDB', 'ROS'] },
 ]
 
 export const AWARDS = [

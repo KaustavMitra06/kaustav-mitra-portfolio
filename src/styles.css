@@ -324,6 +324,10 @@ a { color: inherit; }
 .hero.is-done .hero-phase { color: var(--faint); }
 
 /* ── bands ─────────────────────────────────────────────────────────────── */
+/* The topbar is sticky and wraps to two rows on narrow screens, so anchor
+   scrolling has to clear its measured height or it eats the band index. */
+section.band { scroll-margin-top: var(--topbar-h); }
+
 .band { padding: clamp(68px, 9vw, 132px) var(--gutter); max-width: 1340px; margin: 0 auto; }
 .band + .band { border-top: 1px solid var(--line); }
 .band-head { max-width: var(--measure); margin-bottom: clamp(28px, 4vw, 52px); }
