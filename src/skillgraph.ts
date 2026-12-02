@@ -1,4 +1,4 @@
-import { onFirstVisible, revealStagger } from './motion'
+import { isStill, onFirstVisible, onStillChange, rectIn, revealStagger } from './motion'
 import { GROUPS, TOOLS, WIRES, WORK, colourOf, toolId, toolsOf, usedIn } from './tools'
 
 /**
@@ -129,6 +129,86 @@ export function selectWork(slug: string): void {
   paint('work', slug)
 }
 
+/* ── the wire layer ─────────────────────────────────────────────────────── */
+
+const WIDE = '(min-width: 821px)'
+
+/** Measured from the laid-out HTML layer, never hard-coded. */
+function wirePath(rails: HTMLElement, from: Element, to: Element): string {
+  const a = rectIn(from, rails)
+  const b = rectIn(to, rails)
+  const x1 = a.x + a.w, y1 = a.y + a.h / 2
+  const x2 = b.x, y2 = b.y + b.h / 2
+  const dx = Math.max(40, (x2 - x1) * 0.45)
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)} C${(x1 + dx).toFixed(1)} ${y1.toFixed(1)} ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`
+}
+
+let wires: SVGSVGElement | null = null
+
+function drawWires(): void {
+  if (!root || !wires) return
+  const rails = root.querySelector<HTMLElement>('#sg-rails')!
+  const box = rails.getBoundingClientRect()
+  wires.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`)
+  wires.style.width = `${box.width}px`
+  wires.style.height = `${box.height}px`
+  for (const w of wires.querySelectorAll<SVGPathElement>('.sg-wire')) {
+    const dot = root.querySelector(`.sg-tool[data-tool-id="${w.dataset.toolId}"] .sg-dot`)
+    const node = root.querySelector(`.sg-node[data-slug="${w.dataset.slug}"] .sg-node-dot`)
+    if (!dot || !node) continue
+    w.setAttribute('d', wirePath(rails, dot, node))
+    const len = w.getTotalLength()
+    w.style.strokeDasharray = `${len}`
+    // Already drawn unless the opening routine is going to draw it.
+    w.style.strokeDashoffset = w.dataset.pending === '1' && !isStill() ? `${len}` : '0'
+  }
+}
+
+/** Reveal the wires: drawn in step on a capable machine, instant when still. */
+export function drawIn(ms = 900): void {
+  if (!wires) return
+  const paths = [...wires.querySelectorAll<SVGPathElement>('.sg-wire')]
+  paths.forEach((w, i) => {
+    delete w.dataset.pending
+    if (isStill()) { w.style.transition = 'none'; w.style.strokeDashoffset = '0'; return }
+    w.style.transition = `stroke-dashoffset ${ms}ms cubic-bezier(.16,1,.3,1) ${i * 14}ms`
+    w.style.strokeDashoffset = '0'
+  })
+}
+
+function buildWires(): void {
+  if (!root || wires) return
+  const rails = root.querySelector<HTMLElement>('#sg-rails')!
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('id', 'sg-wires')
+  svg.setAttribute('aria-hidden', 'true')
+  svg.setAttribute('focusable', 'false')
+  let d = ''
+  for (const tool of TOOLS) {
+    for (const w of usedIn(tool)) {
+      d += `<path class="sg-wire" data-tool-id="${toolId(tool)}" data-slug="${w.slug}"` +
+           ` data-pending="1" stroke="${colourOf(tool)}" fill="none"/>`
+    }
+  }
+  svg.innerHTML = d
+  rails.prepend(svg)
+  wires = svg
+  drawWires()
+}
+
+function teardownWires(): void {
+  wires?.remove()
+  wires = null
+}
+
+function lightWires(kind: 'tool' | 'work', key: string): void {
+  if (!wires) return
+  for (const w of wires.querySelectorAll<SVGPathElement>('.sg-wire')) {
+    const hit = kind === 'tool' ? w.dataset.toolId === key : w.dataset.slug === key
+    w.classList.toggle('is-lit', hit)
+  }
+}
+
 export function mountSkillGraph(host: ParentNode): void {
   const el = host.querySelector<HTMLElement>('#skillgraph')
   if (!el) return
@@ -152,10 +232,26 @@ export function mountSkillGraph(host: ParentNode): void {
   // tap on a tool reads out without needing a hover the device cannot give.
   rails.addEventListener('pointerdown', (e) => pick(e.target))
 
+  onSelect(lightWires)
+
+  /* The wires are decoration: above the breakpoint only, and torn down rather
+     than hidden, so a phone never carries 41 paths it cannot use. */
+  const wide = matchMedia(WIDE)
+  const sync = () => { if (wide.matches) buildWires(); else teardownWires() }
+  sync()
+  wide.addEventListener('change', () => { sync(); if (wide.matches) drawIn(0) })
+
+  const ro = new ResizeObserver(() => drawWires())
+  ro.observe(rails)
+
+  // A reduced-motion switch mid-session must leave the wires drawn, not half-drawn.
+  onStillChange(() => drawWires())
+
   const first = WORK[0]
   if (first) selectWork(first.slug)
 
   onFirstVisible(el, () => {
     revealStagger([...el.querySelectorAll<HTMLElement>('.sg-side')], 90)
+    drawIn()
   }, 0.15)
 }

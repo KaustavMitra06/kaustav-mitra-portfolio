@@ -114,3 +114,51 @@ test('below 820px the rails become a stacked list and the wires are gone', async
   await expect(first.locator('.sg-where a').first()).toBeVisible()
   await expect(first.locator('.sg-where a').first()).toHaveAttribute('href', /#work\//)
 })
+
+/**
+ * The wire layer exists above 820px only — that is the design, not a gap. Its
+ * absence below the breakpoint is covered by the stacked-list test above.
+ */
+test.describe('the wire layer', () => {
+  test.skip(({ isMobile }) => !!isMobile, 'wires are not drawn below 820px')
+
+  test('one wire per real use, and nothing else', async ({ page }) => {
+    await page.goto('/#skills')
+    await expect(page.locator('#sg-wires .sg-wire')).toHaveCount(41)
+    const pairs = await page.locator('#sg-wires .sg-wire').evaluateAll((ws) =>
+      ws.map((w) => `${w.getAttribute('data-tool-id')}->${w.getAttribute('data-slug')}`))
+    expect(new Set(pairs).size).toBe(41)
+    expect(pairs.filter((p) => p.startsWith('github->'))).toHaveLength(7)
+  })
+
+  test('selecting a tool lights exactly its own wires', async ({ page }) => {
+    await page.goto('/#skills')
+    await page.locator('#tool-python').focus()
+    const lit = await page.locator('#sg-wires .sg-wire.is-lit').evaluateAll((ws) =>
+      ws.map((w) => w.getAttribute('data-slug')).sort())
+    expect(lit).toEqual(['asl', 'autoboat', 'deeptracer', 'florasense'])
+  })
+
+  test('wires stay in register after a resize', async ({ page }) => {
+    await page.goto('/#skills')
+    await expect(page.locator('#sg-wires .sg-wire')).toHaveCount(41)
+    const before = await page.locator('#sg-wires .sg-wire').first().getAttribute('d')
+    await page.setViewportSize({ width: 1100, height: 900 })
+    await page.waitForFunction((d) =>
+      document.querySelector('#sg-wires .sg-wire')?.getAttribute('d') !== d, before)
+    const after = await page.locator('#sg-wires .sg-wire').first().getAttribute('d')
+    expect(after).not.toBe(before)
+  })
+})
+
+test('with reduced motion the wires are already drawn', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } })
+  const page = await ctx.newPage()
+  await page.goto('/#skills')
+  await expect(page.locator('#sg-wires .sg-wire')).toHaveCount(41)
+  const offsets = await page.locator('#sg-wires .sg-wire').evaluateAll((ws) =>
+    ws.map((w) => getComputedStyle(w).strokeDashoffset))
+  expect(offsets.every((o) => o === '0px' || o === 'none')).toBe(true)
+  await expect(page.locator('.agent.is-live')).toHaveCount(0)
+  await ctx.close()
+})

@@ -817,8 +817,18 @@ section.band { scroll-margin-top: var(--topbar-h); }
 .skillgraph { position: relative; }
 .sg-rails {
   position: relative; display: grid; grid-template-columns: 1fr 1fr;
-  gap: clamp(40px, 9vw, 130px); align-items: start;
+  gap: clamp(40px, 9vw, 130px); align-items: stretch;
 }
+#sg-wires {
+  position: absolute; left: 0; top: 0; pointer-events: none; z-index: 0;
+  overflow: visible;
+}
+.sg-wire {
+  stroke-width: 1; opacity: .16;
+  transition: opacity 200ms var(--ease), stroke-width 200ms var(--ease);
+}
+.sg-wire.is-lit { opacity: 1; stroke-width: 1.4; }
+.sg-side { position: relative; z-index: 1; }
 .sg-side {
   opacity: 0; transform: translateY(14px);
   transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease);
@@ -829,6 +839,13 @@ section.band { scroll-margin-top: var(--topbar-h); }
   text-transform: uppercase; color: var(--accent); margin-bottom: 16px;
 }
 .sg-tools, .sg-work { list-style: none; margin: 0; padding: 0; }
+/* The work rail stretches to the tool rail's height and spreads its seven
+   nodes over it. Clustered at the top, every wire from the lower two thirds
+   of the tool list becomes a long diagonal and the bundle turns to mush. */
+.sg-side-work { display: flex; flex-direction: column; }
+.sg-work {
+  flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+}
 
 .sg-group {
   font-family: var(--mono); font-size: 9px; letter-spacing: .16em;
