@@ -160,6 +160,15 @@ Test taps, and test legibility, not just existence.
 ## Open / not done
 
 - [ ] **Merge the branch** — still unmerged on `experience-education-split`.
+- [ ] **The page still scrolls sideways ~34px on a phone at section 01.** Found by
+      the section 05 reviewer, but the cause is an `.explorer` agent's name tag in
+      `src/explorer.ts`, not section 05 — whose band now carries `overflow: clip`.
+      `portfolio.spec.ts:113` misses it because it samples `scrollWidth` once at a
+      fixed 2200 ms, before the 2.1–2.9 s peak when agents retreat to
+      `host.width + 50`. Sampling repeatedly would catch it. **Wants its own task.**
+- [ ] Section 05 minors: `"ET"` is a hard-coded literal; the clock's first tick is
+      up to 59 s late and the interval is never cleared; the `resume`-unset branch
+      of `contactMarkup()` is untested.
 - [ ] Supply a real club/school name for the soccer leadership entry (currently the
       placeholder "Club Soccer"); nothing was invented.
 - [ ] Titles for the 8 courses given as codes only (ASIAN 2211, INFO 1260, PE 1300,
