@@ -306,9 +306,13 @@ function tourWork(slug: string): void {
     later(() => {
       ag.tint(colourOf(tool)); ag.say(null); ag.at(a.x - 10, a.y - 10); ag.show(true); ag.load(tool)
     }, t0)
-    // Stack the landings: several tags on one node makes the label unreadable.
-    later(() => ag.at(b.x - SHORT - (k % crew.length) * 20, b.y - 12 - Math.floor(k / crew.length) * 17, 420),
-      t0 + 120)
+    /* Fan the landings vertically, not horizontally. Name tags are ~45px wide
+       but only 21px tall (measured), so offsetting them 20px along x stacked
+       eight of them into an unreadable pile. A 24px pitch down y clears the
+       21px tag, and eight of them span 168px — still well inside the ~254px
+       between this node's neighbours, so no tag reaches another node's label. */
+    const slot = (k - (tools.length - 1) / 2) * 24
+    later(() => ag.at(b.x - SHORT, b.y - 12 + slot, 420), t0 + 120)
     later(() => ag.load(null), t0 + 700)
     later(() => ag.show(false), t0 + 1300)
   })

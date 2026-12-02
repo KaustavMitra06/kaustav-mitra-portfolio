@@ -124,6 +124,7 @@ test.describe('the wire layer', () => {
 
   test('one wire per real use, and nothing else', async ({ page }) => {
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     await expect(page.locator('#sg-wires .sg-wire')).toHaveCount(41)
     const pairs = await page.locator('#sg-wires .sg-wire').evaluateAll((ws) =>
       ws.map((w) => `${w.getAttribute('data-tool-id')}->${w.getAttribute('data-slug')}`))
@@ -133,6 +134,7 @@ test.describe('the wire layer', () => {
 
   test('selecting a tool lights exactly its own wires', async ({ page }) => {
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     await page.locator('#tool-python').focus()
     const lit = await page.locator('#sg-wires .sg-wire.is-lit').evaluateAll((ws) =>
       ws.map((w) => w.getAttribute('data-slug')).sort())
@@ -141,6 +143,7 @@ test.describe('the wire layer', () => {
 
   test('wires stay in register after a resize', async ({ page }) => {
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     await expect(page.locator('#sg-wires .sg-wire')).toHaveCount(41)
     const before = await page.locator('#sg-wires .sg-wire').first().getAttribute('d')
     await page.setViewportSize({ width: 1100, height: 900 })
@@ -169,6 +172,7 @@ test.describe('the crew', () => {
 
   test('a tool with many wires sends one agent per wire, in parallel', async ({ page }) => {
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     await page.locator('#tool-github').focus()
     // 7 agents at a 90ms stagger: the last takes off at 540ms, and none stands
     // down before 1200ms. 700ms is inside that window for all seven.
@@ -178,6 +182,7 @@ test.describe('the crew', () => {
 
   test('every agent announces the node it is actually at', async ({ page }) => {
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     await page.locator('#tool-github').focus()
     await page.waitForTimeout(900)
     const tags = await page.locator('#skillgraph .agent.is-live .agent-tag').allTextContents()
@@ -186,6 +191,7 @@ test.describe('the crew', () => {
 
   test('the pointer is drawn at label scale, not hero scale', async ({ page }) => {
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     await page.locator('#tool-python').focus()
     await page.waitForTimeout(300)
     const box = await page.locator('#skillgraph .agent.is-live > svg').first().boundingBox()
@@ -196,6 +202,7 @@ test.describe('the crew', () => {
   // Review Focus 2 — the labels are the content; the tour is decoration.
   test('work labels stay readable while the crew is mid-tour', async ({ page }) => {
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     await page.locator('#tool-github').focus()
     await page.waitForTimeout(600)
     // One snapshot: the agents stand down at 1200ms, so reading them box by
@@ -223,6 +230,7 @@ test.describe('the crew', () => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     await page.locator('#tool-github').focus()
     await page.setViewportSize({ width: 500, height: 900 })
     await page.waitForTimeout(400)
@@ -236,6 +244,7 @@ test.describe('the crew', () => {
   // Review Focus 5
   test('switching on reduced motion mid-tour stops the crew', async ({ page }) => {
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     await page.locator('#tool-github').focus()
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.waitForTimeout(400)
@@ -248,6 +257,7 @@ test.describe('the crew', () => {
 test.describe('review fixes', () => {
   test('clicking a work node actually takes the reader to section 01', async ({ page }) => {
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     await page.locator('.sg-node[data-slug="maze"]').click()
     await expect(page.locator('#ex-title')).toHaveText('Maze Engine')
     // ~3300px of smooth scrolling does not finish in 900ms, and a loose window
@@ -276,6 +286,7 @@ test.describe('review fixes', () => {
   test('the stacked-list links are reachable by keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 500, height: 900 })
     await page.goto('/#skills')
+    await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
     const link = page.locator('#skillgraph .sg-tool-item .sg-where a').first()
     await expect(link).toBeVisible()
     await expect(link).not.toHaveAttribute('tabindex', '-1')
@@ -357,6 +368,31 @@ test.describe('review fixes', () => {
         if (seen > 0) break
       }
       expect(seen, 'no agent laid the wires on reveal').toBeGreaterThan(0)
+    })
+
+    test('the crew does not land on top of itself on the richest node', async ({ page }) => {
+      await page.goto('/#skills')
+      await page.locator('.sg-side.is-in').nth(1).waitFor()
+      await page.locator('.sg-node[data-slug="autoboat"]').focus()
+      // the last of the first seven legs lands at ~1020ms; sampling earlier
+      // measures agents still in transit, which legitimately cross
+      await page.waitForTimeout(1150)
+      const bad = await page.evaluate(() => {
+        const tags = [...document.querySelectorAll('#skillgraph .agent.is-live .agent-tag')]
+          .map((t) => t.getBoundingClientRect())
+        const clashes: string[] = []
+        for (let i = 0; i < tags.length; i++) {
+          for (let j = i + 1; j < tags.length; j++) {
+            const a = tags[i]!, b = tags[j]!
+            if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) {
+              clashes.push(`${i}/${j}`)
+            }
+          }
+        }
+        return { clashes, n: tags.length }
+      })
+      expect(bad.n).toBeGreaterThan(3)
+      expect(bad.clashes, 'agent name tags printed over each other').toEqual([])
     })
 
     test('a selection keeps its wires lit across a trip below the breakpoint', async ({ page }) => {
