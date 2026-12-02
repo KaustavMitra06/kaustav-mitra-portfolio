@@ -52,7 +52,7 @@ export function sectionsMarkup(): string {
         ${contactMarkup()}
         <footer class="footer">
           <p>${ME.name} · ${ME.location}</p>
-          <p class="footer-note">Built from black by seven agents, at the hour the first tile up there is named after. No tracking, no cookies, no analytics — he has no idea you are here, which is exactly why the email is so large.</p>
+          <p class="footer-note">Built with TypeScript, seven agents and far too much coffee. No dependencies, no tracking, no cookies — so he will never know you read this far unless you email him.</p>
         </footer>
       </div>
     </section>`,
