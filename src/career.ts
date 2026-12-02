@@ -139,5 +139,5 @@ export const TERMS: Term[] = [
 export const LEADERSHIP: { org: string; role: string }[] = [
   { org: 'American Red Cross', role: 'NW Youth Council Vice Chair' },
   { org: 'American Red Cross Club', role: 'President' },
-  { org: 'Lake Washington Premiere FC · CrossFire', role: 'Goalkeeper · Captain, nine seasons' },
+  { org: 'Lake Washington Premier FC · CrossFire', role: 'Goalkeeper · Captain, nine seasons' },
 ]

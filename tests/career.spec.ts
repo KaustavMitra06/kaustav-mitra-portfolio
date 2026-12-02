@@ -41,6 +41,6 @@ test('leadership includes the nine seasons in goal, and names both clubs', () =>
   // "Club Soccer" was a placeholder standing in for the real clubs. Both are
   // named now, and nothing here may quietly go back to a generic label.
   const goal = LEADERSHIP.find((l) => l.role.includes('Goalkeeper'))!
-  expect(goal.org).toBe('Lake Washington Premiere FC · CrossFire')
+  expect(goal.org).toBe('Lake Washington Premier FC · CrossFire')
   expect(JSON.stringify(LEADERSHIP)).not.toMatch(/Club Soccer/)
 })
