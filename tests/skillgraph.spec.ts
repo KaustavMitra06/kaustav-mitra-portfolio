@@ -108,11 +108,16 @@ test('below 820px the rails become a stacked list and the wires are gone', async
   await page.goto('/#skills')
   await expect(page.locator('#skillgraph .sg-tool')).toHaveCount(27)   // same DOM, rendered once
   await expect(page.locator('#sg-wires')).toHaveCount(0)
-  // .sg-where is a sibling of the .sg-tool button, not a child: an <a> inside
-  // a <button> is invalid HTML and breaks the keyboard semantics of both.
-  const first = page.locator('#skillgraph .sg-tool-item').first()
-  await expect(first.locator('.sg-where a').first()).toBeVisible()
-  await expect(first.locator('.sg-where a').first()).toHaveAttribute('href', /#work\//)
+  // The per-tool link line used to stand in for the wires here. It is what
+  // made the palette four screens long, and it repeated the same seven
+  // project names twenty-seven times; the readout carries that connection
+  // now, for the tool you picked. The tools themselves read in two columns.
+  const cols = await page.locator('#skillgraph .sg-tools').evaluate(
+    (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  expect(cols, 'the narrow palette is two columns').toBe(2)
+  await page.locator('#skillgraph .sg-tool').first().click()
+  await expect(page.locator('.sg-readout')).toContainText('used in')
+  await expect(page.locator('.sg-readout')).toContainText('ASL')
 })
 
 /**
@@ -291,12 +296,18 @@ test.describe('review fixes', () => {
     await expect(page.locator('#ex-title')).toHaveText('Maze Engine')
   })
 
+  // Hiding the per-tool link line below 820px took a set of links out of the
+  // tab order. Nothing it pointed at became unreachable: every project and
+  // role is still a link in the work rail, and that is what this now pins.
   test('the stacked-list links are reachable by keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 500, height: 900 })
     await page.goto('/#skills')
     await page.locator('.sg-side.is-in').nth(1).waitFor()   // nothing tours until armed
-    const link = page.locator('#skillgraph .sg-tool-item .sg-where a').first()
+    const links = page.locator('#skillgraph .sg-work .sg-node')
+    await expect(links).toHaveCount(7)
+    const link = links.first()
     await expect(link).toBeVisible()
+    await expect(link).toHaveAttribute('href', /#work\//)
     await expect(link).not.toHaveAttribute('tabindex', '-1')
     await link.focus()
     await expect(link).toBeFocused()
@@ -441,4 +452,53 @@ test('every tool name is fully on screen and left-aligned', async ({ page, isMob
     return out
   })
   expect(bad, 'tool names off screen or right-aligned').toEqual([])
+})
+
+/**
+ * "Section 04 in portrait mode specifically does not show up right."
+ *
+ * Nothing was overflowing and nothing was clipped — the section had simply
+ * stopped being a graph. Stacked one tool per row with its work links under
+ * it, the palette ran 1565px, the whole band 2628px: four screens of
+ * near-identical rows, with the work rail so far below the tools that no
+ * reader could hold both in mind, and the readout — the one thing that says
+ * which tool goes where — another screen past that.
+ *
+ * Two columns put the palette on roughly one screen, and the readout is
+ * pinned to the bottom of the viewport so the answer to a tap is never below
+ * the fold.
+ */
+test.describe('section 04 on a phone', () => {
+  test.skip(({ isMobile }) => !isMobile, 'the narrow layout only exists below 820px')
+
+  test('the whole palette is a palette, not a scroll', async ({ page }) => {
+    await page.goto('/#skills')
+    await page.waitForTimeout(800)
+    const r = await page.evaluate(() => ({
+      tools: document.querySelector('.sg-side-tools')!.getBoundingClientRect().height,
+      vh: window.innerHeight,
+    }))
+    expect(r.tools / r.vh, 'screens of scrolling the 27 tools take').toBeLessThan(1.4)
+  })
+
+  test('the readout stays on screen while the tools are scrolled past', async ({ page }) => {
+    await page.goto('/#skills')
+    await page.waitForTimeout(800)
+    await page.locator('#skillgraph .sg-tool').first().tap()
+    await expect(page.locator('.sg-readout')).toContainText('used in')
+
+    // Park the top of the tool rail at the top of the screen: the position a
+    // reader is in when they tap something near the start of the list.
+    await page.evaluate(() => {
+      const t = document.querySelector('.sg-side-tools')!.getBoundingClientRect()
+      window.scrollTo(0, t.top + window.scrollY - 10)
+    })
+    await page.waitForTimeout(300)
+    const box = await page.evaluate(() => {
+      const r = document.querySelector('.sg-readout')!.getBoundingClientRect()
+      return { top: r.top, bottom: r.bottom, vh: window.innerHeight }
+    })
+    expect(box.bottom, 'the readout sits above the bottom of the screen').toBeLessThanOrEqual(box.vh + 1)
+    expect(box.top, 'the readout sits below the top of the screen').toBeGreaterThan(0)
+  })
 })

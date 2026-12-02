@@ -57,13 +57,45 @@ export function loopWhileVisible(el: Element, fn: Tick, threshold = 0): () => vo
   return () => { io.disconnect(); if (running) { dropLoop(fn); running = false } }
 }
 
-/** Fire `fn` the first time `el` scrolls into view. */
+/* An IntersectionObserver only calls back when a listed threshold is crossed,
+   so asking it about an arbitrary ratio means listing a ladder of them. */
+const LADDER = [0, .05, .1, .15, .2, .25, .3, .35, .4, .45, .5, .55, .6, .7, .8, .9, 1]
+
+/**
+ * Fire `fn` the first time `el` scrolls into view.
+ *
+ * `threshold` is a fraction of the ELEMENT — and an element taller than the
+ * screen can never reach a high one. The contact card is 831px on a 375×667
+ * phone, so tapping CONTACT in the nav landed it at top 336 with 331px
+ * showing: ratio 0.40 against a demand of 0.55. The observer never fired, the
+ * crew that opens the card never ran, and since every target it opens starts
+ * at `opacity: 0`, the visitor arrived on a blank card and had to scroll
+ * further down before anything appeared.
+ *
+ * So there is a second way to satisfy it, read against the SCREEN rather
+ * than the element: a third of the screen being this one element also means
+ * you are looking at it. Whichever comes first wins. For anything shorter
+ * than the screen its own ratio always gets there first, so nothing above the
+ * breakpoint changes.
+ *
+ * The screen rule is a flat fraction and not a function of `threshold`.
+ * Deriving it gave the contact card 337px against a demand of 320 — it
+ * passed, and then failed whenever a loaded machine landed the anchor scroll
+ * a few pixels short. A trigger with 17px of margin is a trigger that works
+ * on the machine you tested it on.
+ */
+const SCREENFUL = 0.35
+
 export function onFirstVisible(el: Element, fn: () => void, threshold = 0.2): void {
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
-      if (e.isIntersecting) { io.disconnect(); fn(); return }
+      if (!e.isIntersecting) continue
+      const screenful = e.rootBounds ? e.intersectionRect.height / e.rootBounds.height : 1
+      if (e.intersectionRatio >= threshold || screenful >= SCREENFUL) {
+        io.disconnect(); fn(); return
+      }
     }
-  }, { threshold })
+  }, { threshold: LADDER })
   io.observe(el)
 }
 

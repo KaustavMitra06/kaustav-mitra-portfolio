@@ -272,12 +272,19 @@ test('the crew waits until the card is actually on screen', async ({ page }) => 
       if (!document.querySelector('#contact .agent')) return null
       const r = document.querySelector('#contact-card')!.getBoundingClientRect()
       const seen = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0))
-      return seen / r.height
+      // "Well in view" has two readings and the right one depends on which is
+      // bigger, the card or the screen. On a desktop the card is 450px in a
+      // 900px window, so half OF THE CARD is the meaningful measure. On a
+      // phone it is 841px in a 727px window — half of it cannot be on screen
+      // at once while any of the band header is, so the measure that carries
+      // the meaning is how much of the SCREEN it fills. Asserting only the
+      // first is how the blank-card bug got past this test.
+      return Math.max(seen / r.height, seen / innerHeight)
     })
   }
   expect(firedAt, 'the crew never ran').not.toBeNull()
   expect(firedAt!, 'the card must be well in view before the crew starts')
-    .toBeGreaterThan(0.5)
+    .toBeGreaterThan(0.33)
 })
 
 // He asked for software engineering to be named explicitly: "say I'm looking
@@ -377,4 +384,66 @@ test('home and the clock are labelled so they cannot read as a contradiction', a
 test('the clock is Eastern even though home is Pacific', () => {
   expect(ME.location).toContain('Woodinville')
   expect(ME.timezone).toBe('America/New_York')
+})
+
+/**
+ * "The photo on the bottom should not be cropped — I would prefer if it was
+ * the regular dimensions of the other one, just smaller."
+ *
+ * The phone frame was sized by height alone (`aspect-ratio: auto` plus a
+ * clamp), which left a 333×293 box holding a 2:3 photograph. `cover` then
+ * threw away 41% of it — the result was an extreme close-up of his face with
+ * the top of his hair and the bottom of his jaw outside the frame. The desktop
+ * column is 2:3 and shows the whole picture; the phone now does the same thing
+ * at the desktop column's minimum width.
+ */
+async function portraitCoverage(page: import('@playwright/test').Page) {
+  await page.waitForFunction(
+    () => (document.querySelector('.cc-portrait img') as HTMLImageElement)?.naturalWidth > 0,
+  )
+  return page.evaluate(() => {
+    const f = document.querySelector('.cc-portrait')!.getBoundingClientRect()
+    const img = document.querySelector<HTMLImageElement>('.cc-portrait img')!
+    // The scale `cover` picks is whichever axis needs the most magnification.
+    const k = Math.max(f.width / img.naturalWidth, f.height / img.naturalHeight)
+    return {
+      x: f.width / (img.naturalWidth * k),    // share of the source left to right
+      y: f.height / (img.naturalHeight * k),  // share of it top to bottom
+      w: f.width, h: f.height, vh: window.innerHeight,
+    }
+  })
+}
+
+test('the phone portrait shows the whole photograph, not a crop of it', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the one-column portrait only exists below 760px')
+  await page.goto('/#contact')
+  const c = await portraitCoverage(page)
+  expect(c.y, 'share of the photograph visible top to bottom').toBeGreaterThan(0.98)
+  expect(c.x, 'share of the photograph visible left to right').toBeGreaterThan(0.98)
+})
+
+test('the phone portrait is the desktop frame, smaller — not a different shape', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the one-column portrait only exists below 760px')
+  await page.goto('/#contact')
+  const c = await portraitCoverage(page)
+  expect(c.w / c.h, 'the frame is 2:3, as it is on a desktop').toBeCloseTo(2 / 3, 2)
+  expect(c.h / c.vh, 'share of the viewport the portrait takes').toBeLessThan(0.5)
+})
+
+/**
+ * Tapping CONTACT in the nav used to land the visitor on a blank card.
+ *
+ * Everything the crew opens starts at `opacity: 0`, and the crew is started
+ * by `onFirstVisible(card, …, 0.55)` — 55% of the CARD. On a 375×667 phone
+ * the card is 831px tall, and the anchor lands it at top 336, so 331px of it
+ * show: ratio 0.40 against a demand of 0.55. The observer never fired, the
+ * crew never ran, and the card stayed empty — the email address, which is
+ * deliberately never gated, was the only thing on it — until the visitor
+ * scrolled further down of their own accord.
+ */
+test('tapping CONTACT does not land the visitor on a blank card', async ({ page }) => {
+  await page.goto('/#contact')
+  for (const sel of ['.cc-portrait', '.cc-status', '.cc-facts', '.cc-seeking', '.cc-ctas', '.footer']) {
+    await expect(page.locator(sel), `${sel} never opened`).toHaveClass(/is-in/, { timeout: 9000 })
+  }
 })

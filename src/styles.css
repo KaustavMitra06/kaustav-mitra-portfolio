@@ -937,29 +937,56 @@ section.band { overflow: clip; }
      the viewport, and every fixed full-bleed element (.grain, .topbar) then
      laid out at the inflated width, shifting the whole page. Removing the
      floor lets the track be the width it is actually given. */
-  .sg-rails { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  .sg-rails { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   .sg-side, .sg-tools, .sg-tool-item { min-width: 0; }
-  .sg-where { overflow-wrap: anywhere; }
+
+  /* Two columns, and no link line under each tool.
+
+     One column with the links ran the palette to 1565px and the band to
+     2628px — four screens of near-identical rows, and twenty-seven copies of
+     the same seven project names. Nothing about that reads as a graph; it
+     reads as a list that will not end. Two columns of 27 names fit on about
+     one screen, which is the only arrangement in which the palette is
+     legible AS a palette: you can see that there are a lot of them, and see
+     the groups they fall into, without scrolling.
+
+     What the link line carried is not lost — it is what the readout prints,
+     for whichever tool you tapped, pinned to the bottom of the screen. The
+     work rail below still links every project and role. */
+  .sg-tools { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  .sg-group { grid-column: 1 / -1; }
+
   /* Stacked, the rail edge means nothing — read it left to right instead.
      NOT row-reverse: in a reversed row `flex-start` is the RIGHT edge, which
      pushed every tool name flush against the screen and ran the longer ones
      off it ("TypeScript" read as "TypeS"). Normal direction, explicit order:
      dot, name, then the count pushed to the right. */
   .sg-tool {
-    padding: 7px 2px; flex-direction: row;
+    padding: 8px 2px; flex-direction: row;
     justify-content: flex-start; text-align: left; min-width: 0;
   }
   .sg-dot { order: 0; }
   .sg-tool-name { order: 1; min-width: 0; overflow-wrap: anywhere; }
-  .sg-count { order: 2; margin-left: auto; padding-left: 10px; }
+  .sg-count { order: 2; margin-left: auto; padding-left: 8px; }
   .sg-group { text-align: left; padding-right: 0; padding-left: 7px;
-    border-right: 0; border-left: 2px solid var(--g); }
-  .sg-where {
-    display: block; margin: 0 0 4px 16px;
-    font-family: var(--mono); font-size: 10px; color: var(--faint);
+    margin: 22px 0 4px; border-right: 0; border-left: 2px solid var(--g); }
+  .sg-tools > .sg-group:first-child { margin-top: 0; }
+
+  /* The work rail is a list here, not a column of wire anchors, so it drops
+     the spacing that existed to spread seven nodes over the tool rail's
+     height. */
+  .sg-side-work, .sg-work { display: block; }
+  .sg-node { padding: 10px 0 10px 16px; }
+
+  /* Pinned to the foot of the screen for as long as section 04 is on it.
+     Tapping a tool at the top of the palette used to write its answer into a
+     panel two screens below — the one element that says where a tool went,
+     placed where nobody taps could see it. `sticky`, not `fixed`: it belongs
+     to the section and leaves with it. */
+  .sg-readout {
+    position: sticky; bottom: 10px; z-index: 3; margin-top: 30px;
+    box-shadow: 0 10px 24px rgba(10, 10, 10, .9);
   }
-  .sg-where a { color: var(--faint); text-decoration: none; border-bottom: 1px solid var(--line-lit); }
-  .sg-where i { margin: 0 6px; font-style: normal; }
 }
 
 /* Pointer sits beside 11px mono labels here, not hero tiles, so it is drawn
@@ -1108,15 +1135,24 @@ section.band { overflow: clip; }
      375px phone 4:5 came out 416px tall — 62% of an iPhone SE screen, with
      the address pushed under the fold. 300px fits his whole head (the head
      spans 265px of the scaled image) and leaves the address visible. */
+  /* The desktop frame, smaller — not a different frame.
+
+     Sizing it by height alone left a 333×293 box holding a 2:3 photograph,
+     and `cover` then threw away 39% of it: an extreme close-up with the top
+     of his hair and the bottom of his jaw outside the frame. Giving the frame
+     the photograph's own proportions crops nothing, and 200px is the desktop
+     column's own minimum — the same picture at the same shape, just smaller.
+
+     `justify-self: start`, so it is a photograph mounted in the corner of the
+     card rather than a band stretched across it, and the divider moves to the
+     body, where it still runs the full width. */
   .cc-portrait {
-    aspect-ratio: auto; height: clamp(280px, 44vh, 340px);
-    border-right: 0; border-bottom: 1px solid var(--line);
+    width: min(200px, 58%); height: auto; aspect-ratio: 2 / 3;
+    justify-self: center; border-bottom: 0;
   }
-  /* Solved, not nudged. At this height the head occupies 275px of the scaled
-     image on a Pixel 5 and 261px on an SE, which bounds the offset to
-     [0.040, 0.253] and [0.086, 0.240] respectively. 16% is the midpoint of
-     the overlap, so his hairline and his chin both clear the frame on each. */
-  .cc-portrait img { object-position: 50% 16%; }
+  .cc-body { border-top: 1px solid var(--line); }
+  /* 23 characters of tracked-out mono wrapped to two lines in a 193px frame. */
+  .cc-portrait figcaption { font-size: 9px; letter-spacing: .08em; padding: 9px 11px; }
   .cc-facts { grid-template-columns: 1fr 1fr; }
 }
 

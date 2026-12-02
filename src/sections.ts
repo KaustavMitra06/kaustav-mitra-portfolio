@@ -39,7 +39,7 @@ export function sectionsMarkup(): string {
       educationMarkup()),
 
     section('skills', '04', 'What He Works With',
-      'Twenty-seven tools, each wired to the work that actually used it. Hover one and the crew will show you where it went.',
+      'Twenty-seven tools, each wired to the work that actually used it. Pick one and the crew will show you where it went.',
       skillGraphMarkup()),
 
     `<section class="band band-contact" id="contact">
